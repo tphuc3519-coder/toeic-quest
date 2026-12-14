@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import {
+  BATCH5_TRANSFORM_GUIDES,
   CLAUSE_REDUCTION_MASTER,
   CLAUSE_TO_PHRASE_RULES,
   MEANING_CHANGE_VERBS_12,
@@ -308,6 +309,28 @@ export const ReferenceLibraryBatch4Tabs: React.FC<{ tab: Batch4TabId }> = ({ tab
               <div className="font-bold text-indigo-600 dark:text-indigo-400">{c.caseType}</div>
               <div className="mt-1 font-mono text-[11px] font-semibold text-teal-700 dark:text-teal-300">{c.transform}</div>
               <div className="mt-1 italic text-slate-600 dark:text-slate-400">{c.example}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/75">
+        <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+          Biến Đổi Câu Đồng Nghĩa &amp; Dấu Câu Liên Từ (Sổ Tay 40 Trang — Batch 5)
+        </h4>
+        <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {BATCH5_TRANSFORM_GUIDES.map((g) => (
+            <div key={g.title} className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+              <div className="font-bold text-indigo-600 dark:text-indigo-400">{g.title}</div>
+              <div className="mt-1 rounded-md bg-white px-2.5 py-1 font-mono text-[11px] font-semibold text-teal-700 dark:bg-slate-900 dark:text-teal-300">
+                {g.formula}
+              </div>
+              <p className="mt-1.5 text-slate-700 dark:text-slate-300">{g.detail}</p>
+              <ul className="mt-1.5 space-y-1 text-[11px] italic text-slate-600 dark:text-slate-400">
+                {g.examples.map((ex, i) => (
+                  <li key={i}>• {ex}</li>
+                ))}
+              </ul>
             </div>
           ))}
         </div>

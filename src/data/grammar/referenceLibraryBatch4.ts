@@ -249,3 +249,49 @@ export const WISH_IF_SPECIAL_GUIDE = [
     detail: '(1) S1 = S2 → dùng COULD (KHÔNG dùng would: He wishes he could go home); (2) Phàn nàn người khác → dùng WOULD; (3) Có regret / should have PP / be sorry for V-ing → dùng HAD + PP; (4) LƯỢC BỎ want to / be sorry / be afraid / it’s a pity / regret; (5) Có It’s high time / would rather / If → GIỮ NGUYÊN thì; (6) to be luôn chia WERE cho mọi ngôi.',
   },
 ];
+
+// ---- BATCH 5 ADDITIONS (40-Page Transformation & 200-Q Conjunction Workbook) ----
+export const BATCH5_TRANSFORM_GUIDES = [
+  {
+    title: 'Động Từ + Trạng Từ ⇔ Tính Từ + Danh Từ Chỉ Người (Tr. 7–8)',
+    formula: 'S + V + ADV  ⇔  S + be + (a/an) + ADJ + N(người)',
+    detail:
+      'Thường thêm -er (drive→driver, teach→teacher, work→worker, run→runner). Ngoại lệ hay bẫy: study→student, type→typist, cycle→cyclist, COOK→COOK (KHÔNG phải cooker!), play guitar→guitarist, play + môn thể thao → [môn] + player (football player).',
+    examples: [
+      'She cooks very well. ⇔ She is a good cook.',
+      'He types carefully. ⇔ He is a careful typist. · He cycles very slowly. ⇔ He is a very slow cyclist.',
+      'Tom swims very fast. ⇔ Tom is a very fast swimmer. · He works very hard. ⇔ He is a very hard worker.',
+    ],
+  },
+  {
+    title: 'Chuyển Đổi Qua Lại: So Sánh Hơn / Bằng / Nhất (Tr. 7)',
+    formula: 'A hơn B ⇔ B không bằng A  |  No one / Nobody ... as + adj + as A ⇔ A is the + so sánh nhất',
+    detail: 'Giữ đúng thì động từ và đối chiếu 2 vế khi đổi giữa so sánh hơn ↔ so sánh bằng phủ định ↔ so sánh nhất.',
+    examples: [
+      'Tom is taller than Mary. ⇔ Mary is not as/so tall as Tom.',
+      'No student in the school is noisier than I am. ⇔ I am the noisiest in the school.',
+      'Volleyball is not as exciting as football. ⇔ Football is more exciting than volleyball.',
+    ],
+  },
+  {
+    title: 'Đổi BECAUSE (+ want to) sang Mục Đích "(Not) To V / So that" (Tr. 9)',
+    formula: 'Because + S + want(s) to + V0, S + V  ⇔  (Not) To V0, S + V  ⇔  S + V + so that + S + V',
+    detail: 'Rút ngắn câu nguyên nhân mang ý muốn thành cụm mục đích (To V / Not to V) hoặc mệnh đề mục đích (so that).',
+    examples: [
+      'Because I want to get good marks, I try very hard. ⇔ To get good marks, I try very hard.',
+      'Because Nam doesn’t want to fail the exam, he tries hard. ⇔ Not to fail the exam, Nam tries hard.',
+    ],
+  },
+  {
+    title: 'Dấu Câu & Phân Biệt: SO / BUT vs THEREFORE / HOWEVER (Tr. 17–18)',
+    formula: ', so / , but + S + V  |  ; therefore, / . Therefore, / S + shall, therefore, + V  |  ; however, / . However, / ..., however, ...',
+    detail:
+      'SO & BUT là liên từ kết hợp (đứng sau dấu phẩy, nối trực tiếp 2 mệnh đề). THEREFORE & HOWEVER là trạng từ liên kết (đứng sau dấu chấm / chấm phẩy hoặc kẹp giữa 2 dấu phẩy trong câu).',
+    examples: [
+      'There is still much to discuss. We shall, therefore, return to this item at our next meeting.',
+      'Prices have been rising. It is unlikely, however, that this increase will continue.',
+      'The highway was under construction, so we had to take a different route to work.',
+    ],
+  },
+];
+

@@ -324,7 +324,7 @@ export const ReferenceLibraryView: React.FC = () => {
         <div className="space-y-4">
           <div className="rounded-xl border border-teal-500/30 bg-teal-500/5 px-4 py-3 text-xs text-teal-700 dark:text-teal-300">
             <FileText className="mr-1.5 inline h-4 w-4" />
-            <strong>Tài liệu đã tích hợp (Batch 1–4 — 34 PDF · 190 câu luyện tập):</strong> V0 / 99 Cấu trúc V-ing / To-V + 12 Động từ đổi nghĩa, Câu giả định (Subjunctive) &amp; Rút gọn cùng/khác chủ ngữ, Từ loại + OSASCOMP + Linking vs Action Verb, Đổi Mệnh đề (Although⇔Despite) + Thang Modals + IF/Wish (50 câu), 12 Thì + 7 Mẹo + 11 Dạng Bị động, Tường thuật (83 Động từ + 65 câu), So sánh, Câu hỏi đuôi (19 luật) + Câu chẻ + Used to, Trọng âm &amp; Âm câm, Phrasal Verbs 4 Nhóm, Mệnh đề quan hệ + 6 rút gọn A–F, Hòa hợp S-V (A–K), Mạo từ A/An/The, 133 Bất quy tắc và 40 Mẫu câu hỏi.
+            <strong>Tài liệu đã tích hợp (Batch 1–5 — 35 PDF · 214 câu luyện tập):</strong> Sổ tay 40 trang biến đổi câu (V+Adv⇔Adj+N, dấu câu So/But/Therefore/However, 200 câu Liên từ), V0 / 99 Cấu trúc V-ing / To-V + 12 Động từ đổi nghĩa, Câu giả định (Subjunctive) &amp; Rút gọn cùng/khác chủ ngữ, Từ loại + OSASCOMP + Linking vs Action Verb, Đổi Mệnh đề (Although⇔Despite) + Thang Modals + IF/Wish, 12 Thì + 7 Mẹo + 11 Dạng Bị động, Tường thuật (83 Động từ + 65 câu), So sánh, Câu hỏi đuôi (19 luật) + Câu chẻ + Used to, Trọng âm &amp; Âm câm, Phrasal Verbs 4 Nhóm, Mệnh đề quan hệ + 6 rút gọn A–F, Hòa hợp S-V (A–K), Mạo từ A/An/The, 133 Bất quy tắc và 40 Mẫu câu hỏi.
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
