@@ -1,0 +1,87 @@
+import React, { useCallback, useState } from 'react';
+import { NavSection } from './types';
+import { AppStateProvider, useAppState } from './context/AppStateContext';
+import { AppShell } from './components/layout/AppShell';
+import { ToastAndModals } from './components/ui/ToastAndModals';
+import { HomeDashboard } from './pages/HomeDashboard';
+import { GrammarWorldPage } from './pages/GrammarWorldPage';
+import { VocabularyPage } from './pages/VocabularyPage';
+import { ListeningPage } from './pages/ListeningPage';
+import { ReadingPage } from './pages/ReadingPage';
+import { MockTestPage } from './pages/MockTestPage';
+import { MiniGamesPage } from './pages/MiniGamesPage';
+import { QuestsShopPage } from './pages/QuestsShopPage';
+import { LeaderboardPage } from './pages/LeaderboardPage';
+import { ProfilePage } from './pages/ProfilePage';
+
+const ToeicQuestApp: React.FC = () => {
+  const { setLastVisited } = useAppState();
+  const [section, setSection] = useState<NavSection>('home');
+  const [examFullscreen, setExamFullscreen] = useState(false);
+
+  // Contextual deep-link targets across pages
+  const [grammarLessonTarget, setGrammarLessonTarget] = useState<string | null>(null);
+  const [miniGameZoneTarget, setMiniGameZoneTarget] = useState<string | null>(null);
+  const [subTabTarget, setSubTabTarget] = useState<string | null>(null);
+
+  const handleNavigate = useCallback(
+    (next: NavSection, opts?: { lessonId?: string; subTab?: string; zoneId?: string }) => {
+      setSection(next);
+      setLastVisited(next, opts?.lessonId);
+      setGrammarLessonTarget(opts?.lessonId ?? null);
+      setSubTabTarget(opts?.subTab ?? null);
+      setMiniGameZoneTarget(opts?.zoneId ?? null);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [setLastVisited]
+  );
+
+  return (
+    <>
+      <AppShell
+        activeSection={section}
+        onNavigate={(s) => handleNavigate(s)}
+        hideChrome={examFullscreen}
+      >
+        {section === 'home' && <HomeDashboard onNavigate={handleNavigate} />}
+        {section === 'grammar' && (
+          <GrammarWorldPage
+            initialLessonId={grammarLessonTarget}
+            onLaunchMiniGame={(zoneId) => handleNavigate('mini-games', { zoneId })}
+          />
+        )}
+        {section === 'vocabulary' && <VocabularyPage />}
+        {section === 'listening' && <ListeningPage />}
+        {section === 'reading' && <ReadingPage />}
+        {section === 'mock-test' && (
+          <MockTestPage
+            onToggleExamFullscreen={setExamFullscreen}
+            onNavigate={(s) => handleNavigate(s)}
+          />
+        )}
+        {section === 'mini-games' && (
+          <MiniGamesPage
+            initialZoneId={miniGameZoneTarget}
+            initialSubTab={subTabTarget}
+          />
+        )}
+        {section === 'quests' && <QuestsShopPage initialSubTab={subTabTarget} />}
+        {section === 'leaderboard' && <LeaderboardPage />}
+        {section === 'profile' && (
+          <ProfilePage initialSubTab={subTabTarget} onNavigate={handleNavigate} />
+        )}
+      </AppShell>
+      <ToastAndModals />
+    </>
+  );
+};
+
+export function App() {
+  return (
+    <AppStateProvider>
+      <ToeicQuestApp />
+    </AppStateProvider>
+  );
+}
+
+export default App;
