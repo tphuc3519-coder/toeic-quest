@@ -12,7 +12,8 @@ export type NavSection =
   | 'mini-games'
   | 'quests'
   | 'leaderboard'
-  | 'profile';
+  | 'profile'
+  | 'admin';
 
 export type DifficultyLevel = 'beginner' | 'intermediate' | 'advanced';
 
@@ -26,6 +27,8 @@ export interface UserProfile {
   id: string;
   username: string;
   email: string;
+  googleAvatarUrl?: string | null;
+  role?: 'admin' | 'learner';
   avatarId: string;
   frameId: string;
   accessoryId: string | null;

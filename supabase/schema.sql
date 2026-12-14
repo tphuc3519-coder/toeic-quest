@@ -15,7 +15,11 @@ create table if not exists public.users (
 -- 2. user_profiles
 create table if not exists public.user_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
+  email text,
   username text not null default 'Learner',
+  google_avatar_url text,
+  role text not null default 'learner' check (role in ('admin', 'learner')),
+  is_active boolean not null default true,
   avatar_id text not null default 'av-indigo',
   frame_id text not null default 'frame-default',
   accessory_id text,
@@ -30,8 +34,10 @@ create table if not exists public.user_profiles (
   longest_streak int not null default 1,
   streak_freezes int not null default 1,
   toeic_target_score int not null default 750,
+  estimated_toeic_score int not null default 350,
   daily_goal_minutes int not null default 20,
   state_snapshot jsonb,
+  last_active_at timestamptz default now(),
   updated_at timestamptz default now()
 );
 
@@ -287,3 +293,26 @@ create policy "Leaderboard readable by all" on public.leaderboard_entries
   for select using (true);
 create policy "Users upsert own leaderboard" on public.leaderboard_entries
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- ============================================================================
+-- ADMIN CONTROL POLICIES (Update admin email below if needed)
+-- ============================================================================
+create or replace function public.is_admin()
+returns boolean
+language sql
+security definer
+stable
+as $$
+  select lower(coalesce(auth.jwt() ->> 'email', '')) in ('tphuc3519@gmail.com');
+$$;
+
+create policy "Admin reads all profiles" on public.user_profiles
+  for select using (public.is_admin());
+create policy "Admin updates learner status" on public.user_profiles
+  for update using (public.is_admin()) with check (public.is_admin());
+create policy "Admin reads all statistics" on public.user_statistics
+  for select using (public.is_admin());
+create policy "Admin reads all attempts" on public.test_attempts
+  for select using (public.is_admin());
+create policy "Admin reads all sessions" on public.learning_sessions
+  for select using (public.is_admin());

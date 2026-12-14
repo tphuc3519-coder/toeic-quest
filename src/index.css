@@ -47,18 +47,21 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(148, 163, 184, 0.28);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.45);
+  background: rgba(148, 163, 184, 0.5);
 }
 
-/* Subtle micro-interaction animations */
+/* ============================================================================
+   RICH MOTION & VISUAL POLISH SYSTEM
+   ============================================================================ */
+
 @keyframes float-up {
   0% {
     opacity: 0;
-    transform: translateY(10px) scale(0.96);
+    transform: translateY(14px) scale(0.97);
   }
   100% {
     opacity: 1;
@@ -66,12 +69,68 @@
   }
 }
 
-@keyframes pulse-soft {
+@keyframes float-slow {
   0%, 100% {
-    opacity: 1;
+    transform: translateY(0px) rotate(0deg);
   }
   50% {
-    opacity: 0.65;
+    transform: translateY(-9px) rotate(1.5deg);
+  }
+}
+
+@keyframes float-delayed {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(8px) rotate(-1.5deg);
+  }
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+@keyframes gradient-pan {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes glow-pulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.07);
+  }
+}
+
+@keyframes orbit-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wave-bar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
   }
 }
 
@@ -83,10 +142,126 @@
   80% { transform: translateX(4px); }
 }
 
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(-16px) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(90px) rotate(320deg) scale(0.6);
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .animate-float-up {
-  animation: float-up 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: float-up 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-float-slow {
+  animation: float-slow 5.2s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: float-delayed 6.4s ease-in-out infinite;
+}
+
+.animate-glow-pulse {
+  animation: glow-pulse 4.5s ease-in-out infinite;
+}
+
+.animate-orbit-slow {
+  animation: orbit-spin 22s linear infinite;
+}
+
+.animate-gradient-pan {
+  background-size: 220% 220%;
+  animation: gradient-pan 9s ease infinite;
 }
 
 .animate-shake-hit {
   animation: shake-hit 0.32s ease-in-out;
+}
+
+.animate-pop-in {
+  animation: pop-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-wave-bar {
+  transform-origin: bottom center;
+  animation: wave-bar 1.3s ease-in-out infinite;
+}
+
+/* Shimmer overlay utility for CTA buttons & XP bars */
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.btn-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  animation: shimmer-sweep 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Tactile card hover lift */
+.card-lift {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.card-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 36px -14px rgba(79, 70, 229, 0.22);
+}
+
+/* Ambient Hero Mesh */
+.hero-mesh-dark {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(99, 102, 241, 0.28), transparent 44%),
+    radial-gradient(circle at 86% 24%, rgba(20, 184, 166, 0.24), transparent 42%),
+    radial-gradient(circle at 60% 95%, rgba(168, 85, 247, 0.2), transparent 45%),
+    linear-gradient(135deg, #0f172a 0%, #111827 55%, #0c162c 100%);
+}
+
+.hero-mesh-light {
+  background:
+    radial-gradient(circle at 10% 15%, rgba(99, 102, 241, 0.16), transparent 46%),
+    radial-gradient(circle at 88% 20%, rgba(20, 184, 166, 0.16), transparent 44%),
+    radial-gradient(circle at 60% 95%, rgba(244, 114, 182, 0.12), transparent 45%),
+    linear-gradient(135deg, #ffffff 0%, #f8fafc 60%, #eef2ff 100%);
+}
+
+/* Confetti dots */
+.confetti-piece {
+  animation: confetti-fall 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-up,
+  .animate-float-slow,
+  .animate-float-delayed,
+  .animate-glow-pulse,
+  .animate-orbit-slow,
+  .animate-gradient-pan,
+  .animate-wave-bar,
+  .btn-shimmer::after,
+  .confetti-piece {
+    animation: none !important;
+  }
 }

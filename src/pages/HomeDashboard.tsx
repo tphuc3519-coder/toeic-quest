@@ -27,6 +27,11 @@ import { VOCABULARY_WORDS } from '../data/vocabData';
 import { BOSS_DEFINITIONS, DAILY_LOGIN_REWARDS, QUEST_DEFINITIONS, SHOP_ITEMS } from '../data/gamificationData';
 import { calculateOverallEstimatedToeic, getLevelInfo, getLocalDateKey } from '../utils/scoring';
 import { UserAvatar } from '../components/ui/UserAvatar';
+import {
+  AnimatedNumber,
+  HeroLearningBannerArt,
+  ModuleVisualArt,
+} from '../components/ui/VisualIllustrations';
 
 interface HomeDashboardProps {
   onNavigate: (section: NavSection, opts?: { lessonId?: string; subTab?: string }) => void;
@@ -126,94 +131,104 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
 
   return (
     <div className="space-y-6">
-      {/* Hero Profile + Continue Learning Card */}
-      <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-4">
-            <UserAvatar
-              avatarId={profile.avatarId}
-              frameId={profile.frameId}
-              accessoryId={profile.accessoryId}
-              username={profile.username}
-              size="lg"
-            />
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-                  Welcome back, {profile.username}
-                </h1>
-                <span className="rounded-full bg-indigo-500/15 px-2.5 py-0.5 font-mono text-xs font-bold text-indigo-600 dark:text-indigo-300">
-                  Lv.{levelInfo.level}
-                </span>
-                {equippedBadge && (
-                  <span className="rounded-full border border-teal-500/30 bg-teal-500/10 px-2.5 py-0.5 text-xs font-semibold text-teal-600 dark:text-teal-300">
-                    {equippedBadge.previewValue}
+      {/* Hero Profile + Animated Illustrated Banner + Continue Learning */}
+      <section className="hero-mesh-light dark:hero-mesh-dark relative overflow-hidden rounded-3xl border border-indigo-200/80 p-6 shadow-lg dark:border-indigo-500/25 sm:p-7">
+        <div className="relative z-10 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <div className="flex items-start gap-4">
+              <UserAvatar
+                avatarId={profile.avatarId}
+                frameId={profile.frameId}
+                accessoryId={profile.accessoryId}
+                username={profile.username}
+                googleAvatarUrl={profile.googleAvatarUrl}
+                size="lg"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+                    Welcome back,{' '}
+                    <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-teal-500 bg-clip-text text-transparent dark:from-indigo-400 dark:via-teal-300 dark:to-amber-300">
+                      {profile.username}
+                    </span>
+                  </h1>
+                  <span className="rounded-full bg-gradient-to-r from-indigo-600 to-teal-500 px-2.5 py-0.5 font-mono text-xs font-bold text-white shadow-sm">
+                    Lv.{levelInfo.level}
                   </span>
-                )}
-              </div>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                Target Score:{' '}
-                <span className="font-mono font-semibold text-slate-900 dark:text-slate-200">
-                  {profile.toeicTargetScore}
-                </span>{' '}
-                · Overall Mastery:{' '}
-                <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">
-                  {overallCompletionPct}%
-                </span>
-              </p>
-
-              {/* XP Progress Bar */}
-              <div className="mt-3 max-w-md">
-                <div className="mb-1 flex items-center justify-between text-xs">
-                  <span className="font-medium text-slate-500 dark:text-slate-400">
-                    Level {levelInfo.level} Progress
-                  </span>
-                  <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
-                    {levelInfo.currentLevelXp} / {levelInfo.nextLevelXp} XP ({profile.totalXp} total)
-                  </span>
+                  {equippedBadge && (
+                    <span className="rounded-full border border-teal-500/30 bg-teal-500/10 px-2.5 py-0.5 text-xs font-semibold text-teal-700 dark:text-teal-300">
+                      {equippedBadge.previewValue}
+                    </span>
+                  )}
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-teal-400 transition-all duration-500"
-                    style={{ width: `${levelInfo.progressPercent}%` }}
-                  />
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                  Target Score:{' '}
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">
+                    {profile.toeicTargetScore}
+                  </span>{' '}
+                  · Overall Mastery:{' '}
+                  <span className="font-mono font-bold text-indigo-600 dark:text-teal-300">
+                    {overallCompletionPct}%
+                  </span>
+                </p>
+
+                {/* Shimmer XP Progress Bar */}
+                <div className="mt-3 max-w-md">
+                  <div className="mb-1 flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-600 dark:text-slate-300">
+                      Level {levelInfo.level} Progress
+                    </span>
+                    <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
+                      {levelInfo.currentLevelXp} / {levelInfo.nextLevelXp} XP ({profile.totalXp} total)
+                    </span>
+                  </div>
+                  <div className="h-3 w-full overflow-hidden rounded-full bg-slate-200/90 p-0.5 dark:bg-slate-800/90">
+                    <div
+                      className="btn-shimmer h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-teal-400 transition-all duration-700"
+                      style={{ width: `${Math.max(4, levelInfo.progressPercent)}%` }}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {!loginClaimedToday && (
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              {!loginClaimedToday && (
+                <button
+                  type="button"
+                  onClick={claimDailyLoginReward}
+                  className="card-lift inline-flex items-center gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/15 px-4 py-3 text-sm font-bold text-amber-700 transition hover:bg-amber-500/25 dark:text-amber-300"
+                >
+                  <Gift className="h-4 w-4 animate-bounce" />
+                  Claim Day {activeLoginReward.day} (+{activeLoginReward.coins}c)
+                </button>
+              )}
               <button
                 type="button"
-                onClick={claimDailyLoginReward}
-                className="inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-700 transition hover:bg-amber-500/20 dark:text-amber-300"
+                onClick={handleContinueLearning}
+                className="btn-shimmer inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-teal-500 px-6 py-3.5 text-sm font-extrabold tracking-wide text-white shadow-lg shadow-indigo-600/30 transition hover:scale-[1.02] active:scale-[0.98]"
               >
-                <Gift className="h-4 w-4" />
-                Claim Day {activeLoginReward.day} (+{activeLoginReward.coins}c)
+                <Play className="h-4 w-4 fill-current" />
+                CONTINUE LEARNING
               </button>
-            )}
-            <button
-              type="button"
-              onClick={handleContinueLearning}
-              className="inline-flex items-center gap-2.5 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-bold tracking-wide text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-500"
-            >
-              <Play className="h-4 w-4 fill-current" />
-              CONTINUE LEARNING
-            </button>
+            </div>
+          </div>
+
+          <div className="hidden lg:col-span-4 lg:block">
+            <HeroLearningBannerArt className="h-44 w-full" />
           </div>
         </div>
       </section>
 
       {/* Top KPI Row */}
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/75">
+        <div className="card-lift rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/80">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Est. TOEIC Score</span>
             <TrendingUp className="h-4 w-4 text-indigo-500" />
           </div>
           <div className="mt-2 font-mono text-2xl font-extrabold text-slate-900 dark:text-white">
-            {toeicEst.total}
+            <AnimatedNumber value={toeicEst.total} />
             <span className="ml-1 text-xs font-normal text-slate-500">/990</span>
           </div>
           <div className="mt-1 font-mono text-[11px] text-slate-500 dark:text-slate-400">
@@ -221,13 +236,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/75">
+        <div className="card-lift rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/80">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Daily Streak</span>
             <Flame className="h-4 w-4 text-orange-500" />
           </div>
           <div className="mt-2 font-mono text-2xl font-extrabold text-slate-900 dark:text-white">
-            {profile.currentStreak}
+            <AnimatedNumber value={profile.currentStreak} />
             <span className="ml-1 text-xs font-normal text-slate-500">days</span>
           </div>
           <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
@@ -235,30 +250,30 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/75">
+        <div className="card-lift rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/80">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Daily Study Time</span>
             <Clock className="h-4 w-4 text-teal-500" />
           </div>
           <div className="mt-2 font-mono text-2xl font-extrabold text-slate-900 dark:text-white">
-            {todayMinutes}
+            <AnimatedNumber value={todayMinutes} />
             <span className="ml-1 text-xs font-normal text-slate-500">/ {profile.dailyGoalMinutes}m</span>
           </div>
           <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
             <div
-              className="h-full rounded-full bg-teal-500"
+              className="h-full rounded-full bg-gradient-to-r from-teal-500 to-emerald-400 transition-all duration-500"
               style={{ width: `${Math.min(100, Math.round((todayMinutes / Math.max(1, profile.dailyGoalMinutes)) * 100))}%` }}
             />
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/75">
+        <div className="card-lift rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/80">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Quest Coins</span>
             <Coins className="h-4 w-4 text-amber-500" />
           </div>
           <div className="mt-2 font-mono text-2xl font-extrabold text-slate-900 dark:text-white">
-            {profile.coins}
+            <AnimatedNumber value={profile.coins} />
           </div>
           <button
             type="button"
@@ -269,13 +284,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
           </button>
         </div>
 
-        <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/75 lg:col-span-1">
+        <div className="card-lift col-span-2 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/80 lg:col-span-1">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Review Queue</span>
             <RotateCcw className="h-4 w-4 text-rose-500" />
           </div>
           <div className="mt-2 font-mono text-2xl font-extrabold text-slate-900 dark:text-white">
-            {pendingReviews}
+            <AnimatedNumber value={pendingReviews} />
             <span className="ml-1 text-xs font-normal text-slate-500">items</span>
           </div>
           <button
@@ -285,6 +300,46 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
           >
             Review Mistakes →
           </button>
+        </div>
+      </section>
+
+      {/* Vibrant Illustrated Quick-Launch Learning Arena */}
+      <section>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <Sparkles className="h-4 w-4 text-indigo-500" />
+            Khám Phá Khu Vực Học Tập
+          </h2>
+          <span className="text-xs text-slate-500">Chọn chế độ luyện tập ngay</span>
+        </div>
+        <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-6">
+          {(
+            [
+              { kind: 'grammar', title: 'Grammar World', sub: '10 Zones · 35 PDF', nav: 'grammar' },
+              { kind: 'vocab', title: 'Vocabulary', sub: 'Flashcard SM-2', nav: 'vocabulary' },
+              { kind: 'listening', title: 'Listening', sub: 'Audio Parts 1–4', nav: 'listening' },
+              { kind: 'reading', title: 'Reading', sub: 'Passages 5–7', nav: 'reading' },
+              { kind: 'mock', title: 'TOEIC Test', sub: 'Full 200 Câu', nav: 'mock-test' },
+              { kind: 'games', title: 'Mini Games', sub: 'Boss & Rush', nav: 'mini-games' },
+            ] as const
+          ).map((m) => (
+            <button
+              key={m.kind}
+              type="button"
+              onClick={() => onNavigate(m.nav)}
+              className="card-lift group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-2.5 text-left transition hover:border-indigo-500/50 dark:border-slate-800 dark:bg-slate-900/80"
+            >
+              <div className="overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.03]">
+                <ModuleVisualArt kind={m.kind} />
+              </div>
+              <div className="mt-2.5 px-1">
+                <div className="text-xs font-extrabold text-slate-900 group-hover:text-indigo-600 dark:text-white dark:group-hover:text-teal-300">
+                  {m.title}
+                </div>
+                <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{m.sub}</div>
+              </div>
+            </button>
+          ))}
         </div>
       </section>
 

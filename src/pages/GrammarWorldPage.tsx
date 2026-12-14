@@ -20,6 +20,7 @@ import { ALL_GRAMMAR_LESSONS, GRAMMAR_ZONES, getLessonById, getZoneById } from '
 import { useAppState } from '../context/AppStateContext';
 import { audioEngine } from '../utils/audioEngine';
 import { ReferenceLibraryView } from '../components/grammar/ReferenceLibraryView';
+import { GrammarZoneBannerArt } from '../components/ui/VisualIllustrations';
 
 interface GrammarWorldPageProps {
   initialLessonId?: string | null;
@@ -631,9 +632,13 @@ export const GrammarWorldPage: React.FC<GrammarWorldPageProps> = ({
               return (
                 <div
                   key={zone.id}
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-500/40 dark:border-slate-800 dark:bg-slate-900/75"
+                  className="card-lift group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-500/50 dark:border-slate-800 dark:bg-slate-900/80"
                 >
                   <div>
+                    <GrammarZoneBannerArt
+                      zoneNumber={zone.number}
+                      className="mb-3.5 transition-transform duration-300 group-hover:scale-[1.02]"
+                    />
                     <div className="flex items-center justify-between">
                       <span className="rounded-lg bg-indigo-500/10 px-2.5 py-1 font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">
                         ZONE {String(zone.number).padStart(2, '0')}

@@ -55,15 +55,32 @@ export const ToastAndModals: React.FC = () => {
       {/* Level-Up Celebration Modal */}
       {levelUpEvent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
-          <div className="animate-float-up w-full max-w-md rounded-2xl border border-indigo-500/40 bg-white p-6 text-center shadow-2xl dark:bg-slate-900">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-teal-400 text-white shadow-lg">
-              <Award className="h-9 w-9" />
+          <div className="animate-pop-in relative w-full max-w-md overflow-hidden rounded-3xl border border-indigo-500/40 bg-white p-7 text-center shadow-2xl dark:bg-slate-900">
+            {/* Celebratory Confetti Particles */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-32 overflow-hidden" aria-hidden="true">
+              {[
+                { left: '12%', bg: 'bg-indigo-500', delay: '0s' },
+                { left: '26%', bg: 'bg-amber-400', delay: '0.25s' },
+                { left: '42%', bg: 'bg-teal-400', delay: '0.5s' },
+                { left: '58%', bg: 'bg-pink-500', delay: '0.15s' },
+                { left: '74%', bg: 'bg-emerald-400', delay: '0.4s' },
+                { left: '88%', bg: 'bg-violet-500', delay: '0.6s' },
+              ].map((c, idx) => (
+                <span
+                  key={idx}
+                  style={{ left: c.left, animationDelay: c.delay }}
+                  className={`confetti-piece absolute top-2 h-2.5 w-2.5 rounded-sm ${c.bg}`}
+                />
+              ))}
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+            <div className="animate-float-slow mx-auto mb-4 flex h-18 w-18 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-teal-400 text-white shadow-xl shadow-indigo-500/35">
+              <Award className="h-10 w-10" />
+            </div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
               <Sparkles className="h-3.5 w-3.5" /> Level Up Achieved
             </span>
             <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Level {levelUpEvent.newLevel} Reached
+              Level {levelUpEvent.newLevel} Reached!
             </h2>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
               You advanced from Level {levelUpEvent.previousLevel} to Level {levelUpEvent.newLevel}. Keep building your daily streak and mastering TOEIC skills!
@@ -71,7 +88,7 @@ export const ToastAndModals: React.FC = () => {
             <button
               type="button"
               onClick={dismissLevelUp}
-              className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
+              className="btn-shimmer mt-6 w-full rounded-2xl bg-gradient-to-r from-indigo-600 to-teal-500 px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:brightness-110"
             >
               Continue Quest
             </button>

@@ -1,6 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import { NavSection } from './types';
 import { AppStateProvider, useAppState } from './context/AppStateContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthGate } from './components/auth/AuthGate';
 import { AppShell } from './components/layout/AppShell';
 import { ToastAndModals } from './components/ui/ToastAndModals';
 import { HomeDashboard } from './pages/HomeDashboard';
@@ -13,9 +15,11 @@ import { MiniGamesPage } from './pages/MiniGamesPage';
 import { QuestsShopPage } from './pages/QuestsShopPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
 
 const ToeicQuestApp: React.FC = () => {
   const { setLastVisited } = useAppState();
+  const { isAuthenticated, isSuspended, authLoading } = useAuth();
   const [section, setSection] = useState<NavSection>('home');
   const [examFullscreen, setExamFullscreen] = useState(false);
 
@@ -36,6 +40,16 @@ const ToeicQuestApp: React.FC = () => {
     [setLastVisited]
   );
 
+  // Enforce Google Sign-In portal before accessing learning content
+  if (authLoading || !isAuthenticated || isSuspended) {
+    return (
+      <>
+        <AuthGate />
+        <ToastAndModals />
+      </>
+    );
+  }
+
   return (
     <>
       <AppShell
@@ -43,33 +57,36 @@ const ToeicQuestApp: React.FC = () => {
         onNavigate={(s) => handleNavigate(s)}
         hideChrome={examFullscreen}
       >
-        {section === 'home' && <HomeDashboard onNavigate={handleNavigate} />}
-        {section === 'grammar' && (
-          <GrammarWorldPage
-            initialLessonId={grammarLessonTarget}
-            onLaunchMiniGame={(zoneId) => handleNavigate('mini-games', { zoneId })}
-          />
-        )}
-        {section === 'vocabulary' && <VocabularyPage />}
-        {section === 'listening' && <ListeningPage />}
-        {section === 'reading' && <ReadingPage />}
-        {section === 'mock-test' && (
-          <MockTestPage
-            onToggleExamFullscreen={setExamFullscreen}
-            onNavigate={(s) => handleNavigate(s)}
-          />
-        )}
-        {section === 'mini-games' && (
-          <MiniGamesPage
-            initialZoneId={miniGameZoneTarget}
-            initialSubTab={subTabTarget}
-          />
-        )}
-        {section === 'quests' && <QuestsShopPage initialSubTab={subTabTarget} />}
-        {section === 'leaderboard' && <LeaderboardPage />}
-        {section === 'profile' && (
-          <ProfilePage initialSubTab={subTabTarget} onNavigate={handleNavigate} />
-        )}
+        <div key={section} className="animate-float-up">
+          {section === 'home' && <HomeDashboard onNavigate={handleNavigate} />}
+          {section === 'grammar' && (
+            <GrammarWorldPage
+              initialLessonId={grammarLessonTarget}
+              onLaunchMiniGame={(zoneId) => handleNavigate('mini-games', { zoneId })}
+            />
+          )}
+          {section === 'vocabulary' && <VocabularyPage />}
+          {section === 'listening' && <ListeningPage />}
+          {section === 'reading' && <ReadingPage />}
+          {section === 'mock-test' && (
+            <MockTestPage
+              onToggleExamFullscreen={setExamFullscreen}
+              onNavigate={(s) => handleNavigate(s)}
+            />
+          )}
+          {section === 'mini-games' && (
+            <MiniGamesPage
+              initialZoneId={miniGameZoneTarget}
+              initialSubTab={subTabTarget}
+            />
+          )}
+          {section === 'quests' && <QuestsShopPage initialSubTab={subTabTarget} />}
+          {section === 'leaderboard' && <LeaderboardPage />}
+          {section === 'profile' && (
+            <ProfilePage initialSubTab={subTabTarget} onNavigate={handleNavigate} />
+          )}
+          {section === 'admin' && <AdminDashboardPage />}
+        </div>
       </AppShell>
       <ToastAndModals />
     </>
@@ -79,7 +96,9 @@ const ToeicQuestApp: React.FC = () => {
 export function App() {
   return (
     <AppStateProvider>
-      <ToeicQuestApp />
+      <AuthProvider>
+        <ToeicQuestApp />
+      </AuthProvider>
     </AppStateProvider>
   );
 }
