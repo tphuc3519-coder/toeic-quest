@@ -17,6 +17,7 @@ import { QuestsShopPage } from './pages/QuestsShopPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { SectionErrorBoundary } from './components/ui/SectionErrorBoundary';
 import { audioEngine } from './utils/audioEngine';
 
 const ToeicQuestApp: React.FC = () => {
@@ -61,35 +62,37 @@ const ToeicQuestApp: React.FC = () => {
         hideChrome={examFullscreen}
       >
         <div key={section} className="animate-float-up">
-          {section === 'home' && <HomeDashboard onNavigate={handleNavigate} />}
-          {section === 'grammar' && (
-            <GrammarWorldPage
-              initialLessonId={grammarLessonTarget}
-              onLaunchMiniGame={(zoneId) => handleNavigate('mini-games', { zoneId })}
-            />
-          )}
-          {section === 'vocabulary' && <VocabularyPage />}
-          {section === 'listening' && <ListeningPage />}
-          {section === 'audio-hub' && <AudioHubPage />}
-          {section === 'reading' && <ReadingPage />}
-          {section === 'mock-test' && (
-            <MockTestPage
-              onToggleExamFullscreen={setExamFullscreen}
-              onNavigate={(s) => handleNavigate(s)}
-            />
-          )}
-          {section === 'mini-games' && (
-            <MiniGamesPage
-              initialZoneId={miniGameZoneTarget}
-              initialSubTab={subTabTarget}
-            />
-          )}
-          {section === 'quests' && <QuestsShopPage initialSubTab={subTabTarget} />}
-          {section === 'leaderboard' && <LeaderboardPage />}
-          {section === 'profile' && (
-            <ProfilePage initialSubTab={subTabTarget} onNavigate={handleNavigate} />
-          )}
-          {section === 'admin' && <AdminDashboardPage />}
+          <SectionErrorBoundary resetKey={section}>
+            {section === 'home' && <HomeDashboard onNavigate={handleNavigate} />}
+            {section === 'grammar' && (
+              <GrammarWorldPage
+                initialLessonId={grammarLessonTarget}
+                onLaunchMiniGame={(zoneId) => handleNavigate('mini-games', { zoneId })}
+              />
+            )}
+            {section === 'vocabulary' && <VocabularyPage />}
+            {section === 'listening' && <ListeningPage />}
+            {section === 'audio-hub' && <AudioHubPage />}
+            {section === 'reading' && <ReadingPage />}
+            {section === 'mock-test' && (
+              <MockTestPage
+                onToggleExamFullscreen={setExamFullscreen}
+                onNavigate={(s) => handleNavigate(s)}
+              />
+            )}
+            {section === 'mini-games' && (
+              <MiniGamesPage
+                initialZoneId={miniGameZoneTarget}
+                initialSubTab={subTabTarget}
+              />
+            )}
+            {section === 'quests' && <QuestsShopPage initialSubTab={subTabTarget} />}
+            {section === 'leaderboard' && <LeaderboardPage />}
+            {section === 'profile' && (
+              <ProfilePage initialSubTab={subTabTarget} onNavigate={handleNavigate} />
+            )}
+            {section === 'admin' && <AdminDashboardPage />}
+          </SectionErrorBoundary>
         </div>
       </AppShell>
       <ToastAndModals />

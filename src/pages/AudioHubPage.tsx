@@ -13,7 +13,9 @@ import {
   Pause,
   Play,
   Radio,
+  RotateCcw,
   Search,
+  SkipForward,
   Sparkles,
   Square,
   Volume2,
@@ -63,6 +65,16 @@ interface DirectAudioPreview {
   artworkUrl?: string;
 }
 
+function isIosOrMobileSafari(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const isIos =
+    /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isSafari = /^((?!chrome|android).)*safari/i.test(ua);
+  return isIos || isSafari;
+}
+
 function extractYouTubeId(input: string): string | null {
   const trimmed = input.trim();
   if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
@@ -102,15 +114,19 @@ export const AudioHubPage: React.FC = () => {
   const todayRemSecs = todaySeconds % 60;
   const goalPct = Math.min(100, Math.round((todaySeconds / (targetMinutes * 60)) * 100));
 
-  // Daily 5-Songs Mission state
+  // Daily 5-Songs Mission state (defensive array guards for cross-device cloud sync)
   const songTarget = hub?.dailySongTarget ?? 5;
-  const todaySongs = hub?.dailySongsByDate?.[today] ?? [];
-  const savedCustomSongs = hub?.savedCustomSongs ?? [];
+  const todaySongs = Array.isArray(hub?.dailySongsByDate?.[today])
+    ? hub.dailySongsByDate[today]
+    : [];
+  const savedCustomSongs = Array.isArray(hub?.savedCustomSongs) ? hub.savedCustomSongs : [];
 
-  const preferredGenres = hub?.preferredGenres ?? ['comedy', 'horror', 'music'];
-  const completedIds = hub?.completedItemIds ?? [];
-  const favoriteIds = hub?.favoriteItemIds ?? [];
-  const recentHistory = hub?.recentHistory ?? [];
+  const preferredGenres = Array.isArray(hub?.preferredGenres)
+    ? hub.preferredGenres
+    : (['comedy', 'horror', 'music'] as AudioHubGenre[]);
+  const completedIds = Array.isArray(hub?.completedItemIds) ? hub.completedItemIds : [];
+  const favoriteIds = Array.isArray(hub?.favoriteItemIds) ? hub.favoriteItemIds : [];
+  const recentHistory = Array.isArray(hub?.recentHistory) ? hub.recentHistory : [];
 
   const [categoryTab, setCategoryTab] = useState<'all' | AudioHubCategory | 'history'>('all');
   const [genreFilter, setGenreFilter] = useState<'all' | AudioHubGenre>('all');
@@ -137,8 +153,12 @@ export const AudioHubPage: React.FC = () => {
   const [customSong, setCustomSong] = useState<YouTubeSearchResult | null>(null);
   const [youtubeAutoplay, setYoutubeAutoplay] = useState(false);
   const [youtubeTracking, setYoutubeTracking] = useState(() => Boolean(activeItem.youtubeVideoId));
+  const [playerReloadNonce, setPlayerReloadNonce] = useState(0);
   const [songSessionSec, setSongSessionSec] = useState(0);
   const [directPreview, setDirectPreview] = useState<DirectAudioPreview | null>(null);
+
+  const playerCardRef = useRef<HTMLDivElement | null>(null);
+  const allowIframeAutoplay = useMemo(() => !isIosOrMobileSafari(), []);
 
   const activeItemRef = useRef(activeItem);
   activeItemRef.current = activeItem;
@@ -297,6 +317,12 @@ export const AudioHubPage: React.FC = () => {
     });
   }, [categoryTab, genreFilter, preferredGenres]);
 
+  const scrollToPlayerOnMobile = () => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      playerCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   const selectItem = (item: AudioHubItem) => {
     audioEngine.stop();
     setIsPlaying(false);
@@ -308,12 +334,14 @@ export const AudioHubPage: React.FC = () => {
     setCustomSong(null);
     setSongSessionSec(0);
     autoCountedKeyRef.current = null;
-    setYoutubeAutoplay(Boolean(item.youtubeVideoId));
+    setYoutubeAutoplay(Boolean(item.youtubeVideoId) && allowIframeAutoplay);
     setYoutubeTracking(Boolean(item.youtubeVideoId));
     setActiveItem(item);
 
     // Record immediately when learner opens a built-in song so Admin sees it right away
     if (item.youtubeVideoId) {
+      // Avoid Web Audio SFX colliding with iOS Safari's YouTube media audio session
+      audioEngine.suspendSfxForMedia();
       recordAudioListeningSeconds({
         itemId: item.id,
         title: item.title,
@@ -324,29 +352,27 @@ export const AudioHubPage: React.FC = () => {
         channel: item.artistOrHost,
       });
       setSongSessionSec(5);
-    }
-
-    if (item.genre === 'horror' || item.genre === 'mystery') {
+    } else if (item.genre === 'horror' || item.genre === 'mystery') {
       audioEngine.playSoundEffect('spooky');
-    } else if (item.category === 'song') {
-      audioEngine.playSoundEffect('music-chord');
     } else {
       audioEngine.playSoundEffect('click');
     }
+    scrollToPlayerOnMobile();
   };
 
   const playCustomVideo = (video: YouTubeSearchResult) => {
     audioEngine.stop();
+    // Keep iOS Safari hardware audio session dedicated to YouTube (prevents "second song fails" bug)
+    audioEngine.suspendSfxForMedia();
     setIsPlaying(false);
     setIsPaused(false);
     setSearchError(null);
     setCustomSong(video);
     setSongSessionSec(5);
     autoCountedKeyRef.current = null;
-    setYoutubeAutoplay(true);
+    setYoutubeAutoplay(allowIframeAutoplay);
     setYoutubeTracking(true);
-    audioEngine.playSoundEffect('music-chord');
-    // Immediately record & save searched song so Admin and Playlist see it without waiting 20s
+    // Immediately record & save searched song so Admin and Playlist see it without waiting
     recordAudioListeningSeconds({
       itemId: `yt-${video.videoId}`,
       title: video.title,
@@ -358,6 +384,14 @@ export const AudioHubPage: React.FC = () => {
       duration: video.duration,
       thumbnail: video.thumbnail,
     });
+    scrollToPlayerOnMobile();
+  };
+
+  const cycleNextSearchResult = () => {
+    if (searchResults.length < 2) return;
+    const currentIdx = searchResults.findIndex((r) => r.videoId === customSong?.videoId);
+    const nextIdx = (currentIdx + 1) % searchResults.length;
+    playCustomVideo(searchResults[nextIdx]);
   };
 
   const runSongSearch = async (rawQuery: string) => {
@@ -761,10 +795,10 @@ export const AudioHubPage: React.FC = () => {
         )}
       </section>
 
-      {/* Main Split Workspace: Left Compact Library (7 cols) + Right Interactive Player (5 cols) */}
+      {/* Main Split Workspace: Player FIRST on Mobile/iPhone (order-1), Sticky Right on Desktop */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* LEFT: Category Tabs + Saved Custom Songs + Curated Cards */}
-        <div className="space-y-3 lg:col-span-7">
+        {/* LEFT (Desktop) / BOTTOM (Mobile): Category Tabs + Saved Custom Songs + Curated Cards */}
+        <div className="order-2 space-y-3 lg:order-1 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1.5">
               {(
@@ -882,7 +916,7 @@ export const AudioHubPage: React.FC = () => {
                       >
                         <div className="min-w-0">
                           <div className="truncate font-bold text-slate-900 dark:text-white">
-                            {AUDIO_GENRE_META[h.genre].emoji} {h.title}
+                            {AUDIO_GENRE_META[h.genre]?.emoji ?? '🎵'} {h.title}
                           </div>
                           <div className="text-[11px] text-slate-500">
                             {new Date(h.playedAt).toLocaleString('vi-VN')} · Đã nghe{' '}
@@ -1000,16 +1034,16 @@ export const AudioHubPage: React.FC = () => {
           )}
         </div>
 
-        {/* RIGHT: Sticky Interactive Studio Player + In-App YouTube + Direct Audio Preview + Bilingual Study */}
-        <div className="lg:col-span-5">
-          <div className="sticky top-16 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-md dark:border-slate-800 dark:bg-slate-900/90">
+        {/* RIGHT (Desktop) / TOP (Mobile): Interactive Studio Player + In-App YouTube + Direct Audio */}
+        <div ref={playerCardRef} className="order-1 lg:order-2 lg:col-span-5">
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-md dark:border-slate-800 dark:bg-slate-900/90 lg:sticky lg:top-16">
             {activeYoutubeId ? (
               <div className="space-y-2">
                 <div className="aspect-video overflow-hidden rounded-xl border border-slate-200 bg-black shadow-sm dark:border-slate-700">
                   <iframe
-                    key={`${activeYoutubeId}-${youtubeAutoplay ? 'auto' : 'idle'}`}
+                    key={`${activeYoutubeId}-${playerReloadNonce}`}
                     src={`https://www.youtube.com/embed/${activeYoutubeId}?rel=0&modestbranding=1&playsinline=1${
-                      youtubeAutoplay ? '&autoplay=1' : ''
+                      youtubeAutoplay && allowIframeAutoplay ? '&autoplay=1' : ''
                     }`}
                     title={customSong ? customSong.title : activeItem.title}
                     referrerPolicy="strict-origin-when-cross-origin"
@@ -1018,6 +1052,11 @@ export const AudioHubPage: React.FC = () => {
                     className="h-full w-full"
                   />
                 </div>
+                {!allowIframeAutoplay && (
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    📱 Trên iPhone/Safari: chạm nút ▶ trên video để phát mượt không bị lỗi tự phát.
+                  </p>
+                )}
 
                 {/* Live 30m/day & 5-Songs/day Tracking Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-pink-500/25 bg-pink-500/5 px-3 py-2 text-[11px]">
@@ -1058,7 +1097,27 @@ export const AudioHubPage: React.FC = () => {
                       ))}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        audioEngine.suspendSfxForMedia();
+                        setPlayerReloadNonce((n) => n + 1);
+                      }}
+                      className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400"
+                      title="Tải lại khung video nếu iPhone bị đơ"
+                    >
+                      <RotateCcw className="h-3 w-3" /> Tải lại
+                    </button>
+                    {searchResults.length > 1 && customSong && (
+                      <button
+                        type="button"
+                        onClick={cycleNextSearchResult}
+                        className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                      >
+                        <SkipForward className="h-3 w-3" /> Đổi bản khác
+                      </button>
+                    )}
                     {customSong && (
                       <button
                         type="button"
@@ -1083,7 +1142,7 @@ export const AudioHubPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Native HTML5 Direct Audio Fallback (iTunes Official Audio Preview) */}
+                {/* Native HTML5 Direct Audio Fallback (iTunes Official Audio Preview, preload=none for iOS safety) */}
                 {directPreview && (
                   <div className="rounded-xl border border-indigo-500/20 bg-slate-50 p-2.5 dark:bg-slate-950/70">
                     <div className="mb-1 flex items-center justify-between text-[10px]">
@@ -1096,8 +1155,12 @@ export const AudioHubPage: React.FC = () => {
                     <audio
                       key={directPreview.previewUrl}
                       controls
+                      preload="none"
                       src={directPreview.previewUrl}
-                      onPlay={() => setYoutubeTracking(true)}
+                      onPlay={() => {
+                        audioEngine.suspendSfxForMedia();
+                        setYoutubeTracking(true);
+                      }}
                       className="h-8 w-full"
                     />
                   </div>

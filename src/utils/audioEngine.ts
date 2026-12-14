@@ -450,12 +450,32 @@ class ToeicAudioEngine {
 
   public stop(): void {
     this.activeSessionId += 1;
+    const wasPlaying = this.isPlaying;
     this.isPlaying = false;
     this.isPaused = false;
     this.clearProgressTimer();
     this.clearDelayTimer();
-    if (this.isSupported()) {
-      window.speechSynthesis.cancel();
+    // On iOS Safari, calling speechSynthesis.cancel() unconditionally when idle can disrupt
+    // YouTube/<audio> hardware audio sessions — only cancel when speech is actually active.
+    if (
+      this.isSupported() &&
+      (wasPlaying || window.speechSynthesis.speaking || window.speechSynthesis.pending)
+    ) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore iOS Safari speechSynthesis errors
+      }
+    }
+  }
+
+  /**
+   * Suspends the Web Audio SFX context before starting YouTube or HTML5 <audio> playback
+   * so iOS Safari does not suffer an AVAudioSession conflict.
+   */
+  public suspendSfxForMedia(): void {
+    if (this.audioCtx && this.audioCtx.state === 'running') {
+      void this.audioCtx.suspend().catch(() => {});
     }
   }
 
