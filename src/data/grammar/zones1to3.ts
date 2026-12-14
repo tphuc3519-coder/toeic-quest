@@ -778,13 +778,14 @@ export const GRAMMAR_ZONES_1_TO_3: GrammarZone[] = [
         titleVi: 'Tính Từ (Adjectives)',
         summaryVi: 'Cách dùng tính từ mô tả danh từ, tính từ đuôi -ed vs -ing và các hậu tố tính từ TOEIC.',
         explanationVi: [
-          'Tính từ đứng trước danh từ để bổ nghĩa hoặc đứng sau động từ nối (be, become, seem, feel, remain, look).',
-          'Phân biệt tính từ đuôi -ing (chỉ tính chất sự vật: a challenging task) và -ed (chỉ cảm xúc của người: satisfied customers).',
-          'Hậu tố tính từ: -al, -ive, -ous, -ful, -able/-ible, -ic, -ent/-ant.',
+          'Tính từ đứng trước danh từ, sau động từ nối (Linking Verbs: be, become, seem, appear, look, feel, remain, stay, sound, smell, taste, grow, turn), sau đại từ bất định (something new), sau đo lường (5 years old, 10 storeys high), hoặc trong cấu trúc "find/consider/make/think + it + adj + to V".',
+          'Bẫy PDF 18 quy tắc Tính từ: (a) Đuôi -ly nhưng là TÍNH TỪ (friendly, costly, likely, lovely, lonely, timely); (b) Chỉ đứng SAU to be — không đứng trước N (afraid, asleep, awake, alive, alone, alike, well, ill, unable → dùng a frightened boy / a healthy boy); (c) Đuôi -able/-ible có thể đứng sau N (all the tickets available).',
+          'Trật tự Tính từ (OSASCOMP 11 vị trí): Hạn định → Số → Đánh giá → Kích thước → Phẩm chất → Tuổi → Hình dáng → Màu sắc → Nguồn gốc → Chất liệu → Mục đích.',
+          '99% Người -ed / Vật -ing · 1% ngoại lệ: -ed chỉ bị tác động (polluted water), -ing chỉ bản chất (an interesting person).',
         ],
         formulas: [
-          { label: 'Vị trí chuẩn', formula: 'a/an/the + (Adv) + Adj + Noun' },
-          { label: 'Đuôi -ed vs -ing', formula: '-ing (gây ra cảm giác) | -ed (cảm nhận)' },
+          { label: 'Vị trí & OSASCOMP', formula: 'Det → Num → Opinion → Size → Quality → Age → Shape → Color → Origin → Material → Purpose + N' },
+          { label: 'Linking vs Action Verb', formula: 'look/smell/taste (nghĩa bóng) + Adj  ≠  look at / smell (ngửi) / taste (nếm) + Adv' },
         ],
         examples: [
           { en: 'The workshop provided practical tips for new managers.', vi: 'Hội thảo cung cấp những mẹo thực tế cho các quản lý mới.' },
@@ -826,8 +827,9 @@ export const GRAMMAR_ZONES_1_TO_3: GrammarZone[] = [
         titleVi: 'Trạng Từ (Adverbs)',
         summaryVi: 'Chức năng bổ nghĩa cho động từ, tính từ, trạng từ khác hoặc cả câu; cẩn thận bẫy trạng từ đặc biệt.',
         explanationVi: [
-          'Trạng từ bổ nghĩa cho động từ (work efficiently), tính từ (highly competitive), trạng từ khác (very quickly), hoặc cả câu (Fortunately, ...).',
-          'Bẫy TOEIC hay gặp: "hard" (chăm chỉ) khác "hardly" (hầu như không); "late" (muộn) khác "lately" (gần đây); "near" (gần) khác "nearly" (gần như).',
+          'Trạng từ bổ nghĩa cho động từ (work efficiently), tính từ (highly competitive), trạng từ khác (very quickly), hoặc cả câu đầu câu có dấu phẩy (Fortunately, Traditionally, Frankly speaking,...).',
+          'Bẫy PDF: "hard" (vừa adj vừa adv = chăm chỉ/mưa to/khó khăn) ≠ "hardly" (hầu như không); "Almost + adj/adv/V/every/all" (gần như / suýt nữa) ≠ "Mostly + V" (phần lớn) ≠ "Most + Nnhiều" (đa số).',
+          'Thứ tự Trạng từ cuối câu: Cách thức → Nơi chốn → Phương tiện → Tần suất → Thời gian (He went to Vietnam by plane once a week last year).',
         ],
         formulas: [
           { label: 'Bổ nghĩa tính từ', formula: 'Adv + Adj + Noun (e.g., extremely reliable service)' },

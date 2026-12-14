@@ -38,11 +38,13 @@ import {
 } from '../../data/grammar/referenceLibraryBatch2';
 import { PDF_DRILL_DECKS, PdfDrillDeck } from '../../data/grammar/pdfExerciseBank';
 import { Batch3TabId, ReferenceLibraryBatch3Tabs } from './ReferenceLibraryBatch3Tabs';
+import { Batch4TabId, ReferenceLibraryBatch4Tabs } from './ReferenceLibraryBatch4Tabs';
 import { useAppState } from '../../context/AppStateContext';
 import { audioEngine } from '../../utils/audioEngine';
 
 type RefSubTab =
   | 'drills'
+  | Batch4TabId
   | Batch3TabId
   | 'phrasal-4'
   | 'relative'
@@ -278,6 +280,10 @@ export const ReferenceLibraryView: React.FC = () => {
         {(
           [
             { id: 'drills', label: `Bộ Đề PDF (${PDF_DRILL_DECKS.reduce((s, d) => s + d.questions.length, 0)} câu)`, icon: ListChecks },
+            { id: 'nonfinite-ving99', label: 'V0 / 99 V-ing / To-V', icon: ListChecks },
+            { id: 'subjunctive-reduction', label: 'Giả Định & Rút Gọn', icon: Sparkles },
+            { id: 'pos-osascomp', label: 'Tính–Trạng & OSASCOMP', icon: Table },
+            { id: 'clause-modals-wish', label: 'Đổi Mệnh Đề, Modals & IF/Wish', icon: Link2 },
             { id: 'tenses-passive', label: '12 Thì, 7 Mẹo & Bị Động', icon: Table },
             { id: 'reported-speech', label: 'Tường Thuật (83 V)', icon: Sparkles },
             { id: 'comparison', label: 'So Sánh Toàn Tập', icon: BookMarked },
@@ -318,7 +324,7 @@ export const ReferenceLibraryView: React.FC = () => {
         <div className="space-y-4">
           <div className="rounded-xl border border-teal-500/30 bg-teal-500/5 px-4 py-3 text-xs text-teal-700 dark:text-teal-300">
             <FileText className="mr-1.5 inline h-4 w-4" />
-            <strong>Tài liệu đã tích hợp (Batch 1–3 — 27 PDF):</strong> 12 Thì + 7 Mẹo chia thì + Biến đổi QKĐ⇔HTHT + Takes⇔Spend, 11 Dạng Bị động, Tường thuật + 83 Động từ, So sánh toàn tập, Câu hỏi đuôi (19 luật) + Câu chẻ + 4 dạng Used to, Trọng âm &amp; Phát âm &amp; Âm câm, Phrasal Verbs 4 Nhóm, Mệnh đề quan hệ + 6 rút gọn A–F, Hòa hợp S-V (A–K), Mạo từ A/An/The, Modal Verbs + NEED, Điều kiện + Đảo ngữ, Nối câu, Cụm Giới từ, 133 Bất quy tắc và 40 Mẫu câu hỏi.
+            <strong>Tài liệu đã tích hợp (Batch 1–4 — 34 PDF · 190 câu luyện tập):</strong> V0 / 99 Cấu trúc V-ing / To-V + 12 Động từ đổi nghĩa, Câu giả định (Subjunctive) &amp; Rút gọn cùng/khác chủ ngữ, Từ loại + OSASCOMP + Linking vs Action Verb, Đổi Mệnh đề (Although⇔Despite) + Thang Modals + IF/Wish (50 câu), 12 Thì + 7 Mẹo + 11 Dạng Bị động, Tường thuật (83 Động từ + 65 câu), So sánh, Câu hỏi đuôi (19 luật) + Câu chẻ + Used to, Trọng âm &amp; Âm câm, Phrasal Verbs 4 Nhóm, Mệnh đề quan hệ + 6 rút gọn A–F, Hòa hợp S-V (A–K), Mạo từ A/An/The, 133 Bất quy tắc và 40 Mẫu câu hỏi.
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -872,6 +878,12 @@ export const ReferenceLibraryView: React.FC = () => {
         subTab === 'comparison' ||
         subTab === 'tag-cleft-usedto' ||
         subTab === 'stress-pronunciation') && <ReferenceLibraryBatch3Tabs tab={subTab} />}
+
+      {/* BATCH 4 TABS (V0/V-ing99/To-V, Subjunctive & Reduction, POS & OSASCOMP, Clause->Phrase/Modals/Wish) */}
+      {(subTab === 'nonfinite-ving99' ||
+        subTab === 'subjunctive-reduction' ||
+        subTab === 'pos-osascomp' ||
+        subTab === 'clause-modals-wish') && <ReferenceLibraryBatch4Tabs tab={subTab} />}
     </div>
   );
 };

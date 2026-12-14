@@ -696,11 +696,12 @@ export const GRAMMAR_ZONES_4_TO_7: GrammarZone[] = [
         titleVi: 'Danh Động Từ (Gerunds)',
         summaryVi: 'Danh sách động từ và cụm giới từ bắt buộc đi với V-ing trong TOEIC.',
         explanationVi: [
-          'Động từ theo sau bởi V-ing: consider, avoid, recommend, suggest, postpone, delay, discontinue, finish, enjoy, mind.',
-          'Mọi giới từ (kể cả "to" trong cụm cố định: look forward to, be committed to, be dedicated to, object to, be accustomed to) đều cộng V-ing!',
+          '99 Cấu trúc V-ing (PDF 11–12): avoid, consider, delay/postpone/put off, deny, enjoy, finish, imagine, involve, keep on, mind, miss, practise, quit, recall, resent, resist, risk, suggest, tolerate, can’t help/stand/bear, spend/waste time, It’s no good/use/worth, There is no point (in), have difficulty/trouble/fun...',
+          'Bẫy "TO + V-ing" (TO là giới từ): look forward to, object to, be opposed to, be committed to, contribute to, dedicate/devote to, be/get used to (= accustomed to), get round to, in addition to, subject to, when it comes to, with a view to / with an eye to + V-ing!',
         ],
         formulas: [
-          { label: 'Bẫy "to + V-ing"', formula: 'look forward to / be committed to / be dedicated to + V-ing' },
+          { label: 'Bẫy "to + V-ing"', formula: 'look forward to / committed to / object to / with a view to / when it comes to + V-ing' },
+          { label: 'Cấu trúc vô ích', formula: 'It’s no good/use/worth + V-ing  |  There is no point (in) + V-ing  ≠  It’s useless/pointless + to V' },
         ],
         examples: [{ en: 'We look forward to welcoming you to our annual summit.', vi: 'Chúng tôi mong đợi được chào đón bạn tới hội nghị thượng đỉnh thường niên.' }],
         commonMistakes: [{ wrong: 'We are committed to provide sustainable packaging.', right: 'We are committed to providing sustainable packaging.', explanationVi: '"To" trong "be committed to" là giới từ -> bắt buộc dùng V-ing ("providing").' }],
@@ -734,8 +735,9 @@ export const GRAMMAR_ZONES_4_TO_7: GrammarZone[] = [
         titleVi: 'Động Từ Đổi Nghĩa (V-ing vs to V) & Cầu Khiến',
         summaryVi: 'Phân biệt remember/stop/try/regret + V-ing vs to-V và thể cầu khiến have/get/make/let.',
         explanationVi: [
-          'remember to V (nhớ phải làm) vs remember V-ing (nhớ đã làm); stop to V (dừng để làm việc khác) vs stop V-ing (dừng hẳn việc đang làm).',
-          'Thể cầu khiến: have + người + V_inf; get + người + to V; have/get + vật + V3/ed (nhờ ai làm gì cho vật).',
+          '12 Động từ đổi nghĩa (PDF): stop (ngừng hẳn V-ing ≠ dừng để làm to V); go on (tiếp tục V-ing ≠ chuyển việc to V); remember/forget (đã làm V-ing ≠ chưa làm to V); regret (hối hận V-ing ≠ tiếc khi thông báo to V); try (thử V-ing ≠ cố gắng to V); propose/mean (đề nghị/có nghĩa V-ing ≠ dự định to V).',
+          'Nhóm "2 khuyên (advise/recommend) · 2 cho phép (allow/permit) · 1 cấm (forbid)": KHÔNG có tân ngữ + V-ing; CÓ tân ngữ (hoặc bị động) + TO V0.',
+          'Thể cầu khiến & Cấu trúc nâng cao: have/get + vật + PP; make + oneself + PP (make herself heard/understood); và 20 động từ KHÔNG đổi được tân ngữ (explain/suggest/describe/announce/introduce + sth + TO + sb).',
         ],
         formulas: [
           { label: 'Cầu khiến chủ động', formula: 'have + person + V_inf | get + person + to V' },
@@ -754,11 +756,11 @@ export const GRAMMAR_ZONES_4_TO_7: GrammarZone[] = [
         titleVi: 'Phân Từ & Mệnh Đề Phân Từ',
         summaryVi: 'Dùng V-ing và V3/ed làm tính từ hoặc mở đầu câu rút gọn cùng chủ ngữ.',
         explanationVi: [
-          'Khi hai mệnh đề cùng chủ ngữ, có thể rút gọn mệnh đề phụ thành phân từ đầu câu: V-ing (chủ động) hoặc V3/ed (bị động).',
-          'Kiểm tra chủ ngữ ngay sau dấu phẩy để xem chủ ngữ đó TỰ LÀM (V-ing) hay BỊ LÀM (V3/ed).',
+          'Rút gọn CÙNG chủ ngữ (PDF): if/unless/whether/although/though/when rút được cả Chủ động (V-ing) & Bị động (PP); after/before/since/while chỉ rút Chủ động; once/until/whenever/where/wherever/as chỉ rút Bị động (Once finished, ...).',
+          'Rút gọn KHÁC chủ ngữ (Cấu trúc độc lập — Absolute): (1) N + V-ing (Weather permitting, ...; There being nothing else to do, ...); (2) N + PP (Her room cleaned, ...); (3) N + giới từ/tính từ (book in hand); (4) WITH + S + V-ing/adj (With my mother being ill, ...).',
         ],
         formulas: [
-          { label: 'Rút gọn đầu câu', formula: 'V-ing (chủ động) / V3-ed (bị động) ..., S + V' },
+          { label: 'Cùng S vs Khác S', formula: 'Cùng S: V-ing / V3-ed ..., S + V  |  Khác S: N + V-ing / N + PP / With + S + V-ing ..., S + V' },
         ],
         examples: [{ en: 'Built in 1998, the terminal underwent a major renovation last year.', vi: 'Được xây năm 1998, nhà ga đã trải qua đợt cải tạo lớn năm ngoái.' }],
         commonMistakes: [{ wrong: 'Designing for frequent travelers, this backpack weighs under 1 kg.', right: 'Designed for frequent travelers, this backpack weighs under 1 kg.', explanationVi: 'Chủ ngữ "this backpack" được thiết kế (bị động) -> dùng "Designed".' }],
