@@ -7,6 +7,7 @@ import {
   Headphones,
   Heart,
   History,
+  Link2,
   Music,
   Pause,
   Play,
@@ -14,6 +15,7 @@ import {
   Sparkles,
   Square,
   Volume2,
+  Youtube,
 } from 'lucide-react';
 import { AudioHubCategory, AudioHubGenre, AudioHubItem } from '../types';
 import { AUDIO_GENRE_META, AUDIO_HUB_ITEMS } from '../data/audioHubData';
@@ -24,6 +26,27 @@ import { AudioCoverArt } from '../components/ui/AudioCoverArt';
 import { AnimatedNumber } from '../components/ui/VisualIllustrations';
 
 const ALL_GENRES: AudioHubGenre[] = ['comedy', 'horror', 'mystery', 'scifi', 'motivation', 'music', 'lifestyle'];
+
+function extractYouTubeId(input: string): string | null {
+  const trimmed = input.trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+  try {
+    const url = new URL(trimmed);
+    if (url.hostname.includes('youtu.be')) {
+      const id = url.pathname.replace(/^\//, '').split('/')[0];
+      return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+    }
+    const v = url.searchParams.get('v');
+    if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+    const match = url.pathname.match(/\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]{11})/);
+    if (match) return match[1];
+  } catch {
+    // fallback regex
+    const m = trimmed.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+    if (m) return m[1];
+  }
+  return null;
+}
 
 export const AudioHubPage: React.FC = () => {
   const {
@@ -64,8 +87,15 @@ export const AudioHubPage: React.FC = () => {
   const [quizChoice, setQuizChoice] = useState<number | null>(null);
   const [playbackError, setPlaybackError] = useState<string | null>(null);
 
+  // In-app YouTube embed + custom YouTube link support
+  const [customYtInput, setCustomYtInput] = useState('');
+  const [customYtId, setCustomYtId] = useState<string | null>(null);
+  const [customYtError, setCustomYtError] = useState<string | null>(null);
+  const [youtubeTracking, setYoutubeTracking] = useState(false);
+
   const activeItemRef = useRef(activeItem);
   activeItemRef.current = activeItem;
+  const activeYoutubeId = customYtId ?? activeItem.youtubeVideoId ?? null;
 
   // Cleanup audio on unmount
   useEffect(() => {
@@ -74,21 +104,22 @@ export const AudioHubPage: React.FC = () => {
     };
   }, []);
 
-  // Live listening behavior tracker: records active playback every 5 seconds!
+  // Live listening behavior tracker: records active TTS OR YouTube playback every 5 seconds!
   useEffect(() => {
-    if (!isPlaying || isPaused) return;
+    const activelyListening = (isPlaying && !isPaused) || (Boolean(activeYoutubeId) && youtubeTracking);
+    if (!activelyListening) return;
     const timer = window.setInterval(() => {
       const curr = activeItemRef.current;
       recordAudioListeningSeconds({
-        itemId: curr.id,
-        title: curr.title,
-        category: curr.category,
-        genre: curr.genre,
+        itemId: customYtId ? `yt-${customYtId}` : curr.id,
+        title: customYtId ? `YouTube Custom (${customYtId})` : curr.title,
+        category: customYtId ? 'song' : curr.category,
+        genre: customYtId ? 'music' : curr.genre,
         seconds: 5,
       });
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [isPlaying, isPaused, recordAudioListeningSeconds]);
+  }, [isPlaying, isPaused, activeYoutubeId, youtubeTracking, customYtId, recordAudioListeningSeconds]);
 
   const filteredItems = useMemo(() => {
     return AUDIO_HUB_ITEMS.filter((item) => {
@@ -113,6 +144,8 @@ export const AudioHubPage: React.FC = () => {
     setActiveLineIdx(0);
     setQuizChoice(null);
     setPlaybackError(null);
+    setCustomYtId(null);
+    setYoutubeTracking(Boolean(item.youtubeVideoId));
     setActiveItem(item);
 
     // Fun thematic sound cue when selecting an item!
@@ -278,8 +311,51 @@ export const AudioHubPage: React.FC = () => {
 
       {/* Main Split Workspace: Left Compact Library (7 cols) + Right Interactive Studio Player (5 cols) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* LEFT: Category Tabs + Illustrated Cards */}
+        {/* LEFT: Category Tabs + Custom YouTube Bar + Illustrated Cards */}
         <div className="space-y-3 lg:col-span-7">
+          {/* Paste ANY YouTube song/podcast URL to play directly in-app */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const parsed = extractYouTubeId(customYtInput);
+              if (!parsed) {
+                setCustomYtError('Link YouTube chưa hợp lệ (ví dụ: https://www.youtube.com/watch?v=...)');
+                audioEngine.playSoundEffect('wrong');
+                return;
+              }
+              audioEngine.stop();
+              setIsPlaying(false);
+              setCustomYtError(null);
+              setCustomYtId(parsed);
+              setYoutubeTracking(true);
+              audioEngine.playSoundEffect('music-chord');
+            }}
+            className="flex flex-wrap items-center gap-2 rounded-2xl border border-pink-500/25 bg-white p-2.5 shadow-xs dark:bg-slate-900/80"
+          >
+            <div className="relative flex-1 min-w-[200px]">
+              <Link2 className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-pink-500" />
+              <input
+                type="text"
+                value={customYtInput}
+                onChange={(e) => {
+                  setCustomYtInput(e.target.value);
+                  setCustomYtError(null);
+                }}
+                placeholder="Dán link YouTube nhạc Anh / Podcast bất kỳ để phát thẳng trên App..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-pink-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+            </div>
+            <button
+              type="submit"
+              className="btn-shimmer inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-pink-500 px-3.5 py-2 text-xs font-bold text-white shadow-sm"
+            >
+              <Youtube className="h-3.5 w-3.5" />
+              Phát ngay
+            </button>
+            {customYtError && (
+              <p className="w-full px-1 text-[11px] text-rose-500">{customYtError}</p>
+            )}
+          </form>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1.5">
               {(
@@ -440,10 +516,65 @@ export const AudioHubPage: React.FC = () => {
           )}
         </div>
 
-        {/* RIGHT: Sticky Interactive Studio Player + Bilingual Transcript + Vocab + Mini Quiz */}
+        {/* RIGHT: Sticky Interactive Studio Player + In-App YouTube + Bilingual Transcript + Vocab + Mini Quiz */}
         <div className="lg:col-span-5">
           <div className="sticky top-16 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-md dark:border-slate-800 dark:bg-slate-900/90">
-            <AudioCoverArt motif={activeItem.coverMotif} playing={isPlaying && !isPaused} className="h-28" />
+            {activeYoutubeId ? (
+              <div className="space-y-2">
+                <div className="overflow-hidden rounded-xl border border-slate-200 bg-black shadow-sm aspect-video dark:border-slate-700">
+                  <iframe
+                    key={activeYoutubeId}
+                    src={`https://www.youtube.com/embed/${activeYoutubeId}?rel=0&modestbranding=1`}
+                    title={customYtId ? 'YouTube Player' : activeItem.title}
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                    className="h-full w-full"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-pink-500/25 bg-pink-500/5 px-3 py-2 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audioEngine.playSoundEffect('click');
+                      setYoutubeTracking((t) => !t);
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-bold transition ${
+                      youtubeTracking
+                        ? 'bg-emerald-500 text-slate-950'
+                        : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                    }`}
+                  >
+                    <Clock className={`h-3 w-3 ${youtubeTracking ? 'animate-spin' : ''}`} />
+                    {youtubeTracking ? 'Đang tính giờ 30p/ngày...' : 'Bật tính giờ 30p/ngày'}
+                  </button>
+                  <div className="flex items-center gap-2">
+                    {customYtId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomYtId(null);
+                          setYoutubeTracking(Boolean(activeItem.youtubeVideoId));
+                        }}
+                        className="font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                      >
+                        Quay lại bài học
+                      </button>
+                    )}
+                    <a
+                      href={`https://www.youtube.com/watch?v=${activeYoutubeId}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-pink-600 hover:underline dark:text-pink-400"
+                    >
+                      Mở YouTube <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <AudioCoverArt motif={activeItem.coverMotif} playing={isPlaying && !isPaused} className="h-28" />
+            )}
 
             <div>
               <div className="flex items-center justify-between gap-2">
@@ -477,7 +608,8 @@ export const AudioHubPage: React.FC = () => {
                       </>
                     ) : (
                       <>
-                        <Play className="h-3.5 w-3.5 fill-current" /> {isPaused ? 'Nghe tiếp' : 'Nghe ngay'}
+                        <Play className="h-3.5 w-3.5 fill-current" />{' '}
+                        {isPaused ? 'Nghe tiếp' : activeYoutubeId ? 'Nghe đọc phân tích' : 'Nghe ngay'}
                       </>
                     )}
                   </button>
@@ -522,7 +654,7 @@ export const AudioHubPage: React.FC = () => {
                 />
               </div>
 
-              {activeItem.externalListenUrl && (
+              {!activeYoutubeId && activeItem.externalListenUrl && (
                 <a
                   href={activeItem.externalListenUrl}
                   target="_blank"

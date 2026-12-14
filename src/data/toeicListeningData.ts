@@ -174,13 +174,21 @@ export const PART1_QUESTIONS: ToeicQuestion[] = PART1_RAW.map((item, idx) => ({
   number: idx + 1,
   difficulty: item.difficulty,
   topicTag: item.topicTag,
-  photoScene: item.scene,
+  photoScene: {
+    ...item.scene,
+    imageUrl: `images/toeic/${item.scene.sceneType}.jpg`,
+  },
   audioScript: [
-    { speaker: 'Narrator', text: `Look at the photograph. Listen to the four statements.`, voiceRole: 'narrator' },
-    { speaker: 'Narrator', text: `A. ${item.options[0]}`, voiceRole: 'narrator' },
-    { speaker: 'Narrator', text: `B. ${item.options[1]}`, voiceRole: 'narrator' },
-    { speaker: 'Narrator', text: `C. ${item.options[2]}`, voiceRole: 'narrator' },
-    { speaker: 'Narrator', text: `D. ${item.options[3]}`, voiceRole: 'narrator' },
+    {
+      speaker: 'Narrator',
+      text: `Number ${idx + 1}. Look at the picture marked number ${idx + 1}.`,
+      voiceRole: 'narrator',
+      pauseAfterMs: 1200,
+    },
+    { speaker: 'Narrator', optionLabel: 'A', text: item.options[0], voiceRole: 'narrator', pauseAfterMs: 1350 },
+    { speaker: 'Narrator', optionLabel: 'B', text: item.options[1], voiceRole: 'narrator', pauseAfterMs: 1350 },
+    { speaker: 'Narrator', optionLabel: 'C', text: item.options[2], voiceRole: 'narrator', pauseAfterMs: 1350 },
+    { speaker: 'Narrator', optionLabel: 'D', text: item.options[3], voiceRole: 'narrator', pauseAfterMs: 1600 },
   ],
   prompt: 'Select the statement (A, B, C, or D) that best describes what you see in the photograph.',
   options: item.options,
@@ -229,10 +237,11 @@ export const PART2_QUESTIONS: ToeicQuestion[] = PART2_RAW.map(
     difficulty,
     topicTag,
     audioScript: [
-      { speaker: 'Speaker', text: promptLine, voiceRole: 'female' },
-      { speaker: 'Narrator', text: `A. ${options[0]}`, voiceRole: 'male' },
-      { speaker: 'Narrator', text: `B. ${options[1]}`, voiceRole: 'male' },
-      { speaker: 'Narrator', text: `C. ${options[2]}`, voiceRole: 'male' },
+      { speaker: 'Narrator', text: `Number ${7 + idx}.`, voiceRole: 'narrator', pauseAfterMs: 700 },
+      { speaker: 'Speaker', text: promptLine, voiceRole: 'female', pauseAfterMs: 1500 },
+      { speaker: 'Narrator', optionLabel: 'A', text: options[0], voiceRole: 'male', pauseAfterMs: 1250 },
+      { speaker: 'Narrator', optionLabel: 'B', text: options[1], voiceRole: 'male', pauseAfterMs: 1250 },
+      { speaker: 'Narrator', optionLabel: 'C', text: options[2], voiceRole: 'male', pauseAfterMs: 1500 },
     ],
     prompt: 'Listen to the question or statement and select the best response (A, B, or C).',
     options,
@@ -486,23 +495,36 @@ const PART3_SETS: Part3SetSpec[] = [
   },
 ];
 
-export const PART3_QUESTIONS: ToeicQuestion[] = PART3_SETS.flatMap((set, setIdx) =>
-  set.questions.map((q, qIdx) => ({
+export const PART3_QUESTIONS: ToeicQuestion[] = PART3_SETS.flatMap((set, setIdx) => {
+  const startNum = 32 + setIdx * 3;
+  const pacedScript: AudioLine[] = [
+    {
+      speaker: 'Narrator',
+      text: `Questions ${startNum} through ${startNum + 2} refer to the following conversation.`,
+      voiceRole: 'narrator',
+      pauseAfterMs: 1000,
+    },
+    ...set.script.map((line, i) => ({
+      ...line,
+      pauseAfterMs: i === set.script.length - 1 ? 1000 : 650,
+    })),
+  ];
+  return set.questions.map((q, qIdx) => ({
     id: `l-p3-${setIdx + 1}-${qIdx + 1}`,
     part: 3 as const,
     section: 'listening' as const,
-    number: 32 + setIdx * 3 + qIdx,
+    number: startNum + qIdx,
     difficulty: set.difficulty,
     topicTag: set.topicTag,
     groupId: set.groupId,
     groupTitle: set.title,
-    audioScript: set.script,
+    audioScript: pacedScript,
     prompt: q.prompt,
     options: q.options,
     correctIndex: q.correctIndex,
     explanationVi: q.explanationVi,
-  }))
-);
+  }));
+});
 
 // ============================================================================
 // PART 4: TALKS (10 Talks × 3 Questions = 30 Official Questions)
@@ -665,23 +687,36 @@ const PART4_SETS: Part4SetSpec[] = [
   },
 ];
 
-export const PART4_QUESTIONS: ToeicQuestion[] = PART4_SETS.flatMap((set, setIdx) =>
-  set.questions.map((q, qIdx) => ({
+export const PART4_QUESTIONS: ToeicQuestion[] = PART4_SETS.flatMap((set, setIdx) => {
+  const startNum = 71 + setIdx * 3;
+  const pacedScript: AudioLine[] = [
+    {
+      speaker: 'Narrator',
+      text: `Questions ${startNum} through ${startNum + 2} refer to the following talk.`,
+      voiceRole: 'narrator',
+      pauseAfterMs: 1000,
+    },
+    ...set.script.map((line) => ({
+      ...line,
+      pauseAfterMs: 900,
+    })),
+  ];
+  return set.questions.map((q, qIdx) => ({
     id: `l-p4-${setIdx + 1}-${qIdx + 1}`,
     part: 4 as const,
     section: 'listening' as const,
-    number: 71 + setIdx * 3 + qIdx,
+    number: startNum + qIdx,
     difficulty: set.difficulty,
     topicTag: set.topicTag,
     groupId: set.groupId,
     groupTitle: set.title,
-    audioScript: set.script,
+    audioScript: pacedScript,
     prompt: q.prompt,
     options: q.options,
     correctIndex: q.correctIndex,
     explanationVi: q.explanationVi,
-  }))
-);
+  }));
+});
 
 export const ALL_LISTENING_QUESTIONS: ToeicQuestion[] = [
   ...PART1_QUESTIONS.slice(0, 6),

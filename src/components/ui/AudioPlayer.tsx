@@ -18,8 +18,11 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 }) => {
   const [status, setStatus] = useState<'idle' | 'playing' | 'paused' | 'ended'>('idle');
   const [progress, setProgress] = useState(0);
-  const [rate, setRate] = useState<number>(1.0);
+  // 0.88x matches official ETS TOEIC speaking pace (~145-160 wpm) on browser TTS voices
+  const [rate, setRate] = useState<number>(0.88);
   const [activeSpeaker, setActiveSpeaker] = useState<string>('');
+  const [activeOptionLabel, setActiveOptionLabel] = useState<string | null>(null);
+  const [pauseBeatLabel, setPauseBeatLabel] = useState<string | null>(null);
   const [showTranscript, setShowTranscript] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -30,6 +33,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     setStatus('idle');
     setProgress(0);
     setActiveSpeaker('');
+    setActiveOptionLabel(null);
+    setPauseBeatLabel(null);
     setShowTranscript(false);
     setErrorMsg(null);
     return () => {
@@ -39,6 +44,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
   const startPlayback = (playbackRate = rate) => {
     setErrorMsg(null);
+    setPauseBeatLabel(null);
     audioEngine.playScript(script, playbackRate, {
       onStart: () => {
         setStatus('playing');
@@ -46,15 +52,22 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       },
       onLineChange: (_idx, _total, line) => {
         setActiveSpeaker(line.speaker);
+        setActiveOptionLabel(line.optionLabel ?? null);
+      },
+      onPauseBeat: (waiting, label) => {
+        setPauseBeatLabel(waiting ? label ?? 'Nghỉ nhịp TOEIC...' : null);
       },
       onProgress: (pct) => setProgress(pct),
       onEnd: () => {
         setStatus('ended');
         setProgress(100);
         setActiveSpeaker('');
+        setActiveOptionLabel(null);
+        setPauseBeatLabel(null);
       },
       onError: (reason) => {
         setStatus('idle');
+        setPauseBeatLabel(null);
         setErrorMsg(reason);
       },
     });
@@ -111,16 +124,24 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         </button>
 
         <div className="min-w-[160px] flex-1">
-          <div className="mb-1.5 flex items-center justify-between text-xs">
+          <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
-              <Volume2 className="h-3.5 w-3.5 text-indigo-500" />
+              <Volume2
+                className={`h-3.5 w-3.5 ${
+                  pauseBeatLabel ? 'text-amber-500 animate-pulse' : 'text-indigo-500'
+                }`}
+              />
               {status === 'playing'
-                ? `Speaking: ${activeSpeaker || 'Audio Track'}`
+                ? pauseBeatLabel
+                  ? pauseBeatLabel
+                  : activeOptionLabel
+                    ? `Đang đọc đáp án (${activeOptionLabel})`
+                    : `Đang đọc: ${activeSpeaker || 'Audio Track'}`
                 : status === 'paused'
-                  ? 'Paused'
+                  ? 'Đã tạm dừng'
                   : status === 'ended'
-                    ? 'Audio completed — Replay anytime'
-                    : 'Press Play to listen'}
+                    ? 'Đã nghe xong — Có thể phát lại'
+                    : 'Nhấn Play để nghe (Nhịp chuẩn TOEIC)'}
             </span>
             <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
               {progress}%
@@ -135,18 +156,24 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         </div>
 
         <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-800">
-          {[0.85, 1.0, 1.15].map((r) => (
+          {[
+            { value: 0.75, label: '0.75x' },
+            { value: 0.88, label: 'TOEIC' },
+            { value: 1.0, label: '1.0x' },
+            { value: 1.15, label: '1.15x' },
+          ].map((preset) => (
             <button
-              key={r}
+              key={preset.value}
               type="button"
-              onClick={() => handleRateChange(r)}
+              onClick={() => handleRateChange(preset.value)}
+              title={`Tốc độ ${preset.value}x`}
               className={`rounded-md px-2 py-1 font-mono text-[11px] font-medium transition ${
-                rate === r
+                rate === preset.value
                   ? 'bg-indigo-600 text-white'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
-              {r}x
+              {preset.label}
             </button>
           ))}
         </div>
@@ -178,7 +205,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           {script.map((line, i) => (
             <p key={i}>
               <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-                {line.speaker}:{' '}
+                {line.optionLabel ? `(${line.optionLabel}) ` : `${line.speaker}: `}
               </span>
               {line.text}
             </p>

@@ -179,11 +179,15 @@ export interface AudioLine {
   speaker: 'Narrator' | 'Man' | 'Woman' | 'Speaker';
   text: string;
   voiceRole?: 'male' | 'female' | 'narrator';
+  optionLabel?: 'A' | 'B' | 'C' | 'D';
+  pauseAfterMs?: number;
+  rateMultiplier?: number;
 }
 
 export interface PhotoSceneSpec {
   id: string;
   title: string;
+  imageUrl?: string;
   sceneType:
     | 'office-meeting'
     | 'airport-terminal'
@@ -425,6 +429,7 @@ export interface AudioHubItem {
   estimatedMinutes: number;
   summaryVi: string;
   coverMotif: 'comedy' | 'horror' | 'mystery' | 'scifi' | 'motivation' | 'song' | 'podcast';
+  youtubeVideoId?: string;
   externalListenUrl?: string;
   externalListenLabel?: string;
   lines: AudioHubScriptLine[];
