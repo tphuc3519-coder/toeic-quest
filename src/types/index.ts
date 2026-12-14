@@ -471,6 +471,8 @@ export interface AudioHubState {
   lastPlayedItemId: string | null;
   dailyGoalRewardedDates: string[];
   recentHistory: AudioHistoryEntry[];
+  currentlyPlayingTitle?: string | null;
+  isCurrentlyPlaying?: boolean;
 }
 
 export interface LeaderboardEntry {

@@ -91,6 +91,7 @@ export const AudioHubPage: React.FC = () => {
     toggleAudioPreferredGenre,
     toggleAudioFavorite,
     recordDailySongPlayed,
+    setAudioNowPlaying,
   } = useAppState();
 
   const hub = state.audioHub;
@@ -153,12 +154,25 @@ export const AudioHubPage: React.FC = () => {
       : null;
   const isCurrentSongCountedToday = Boolean(activeSongKey && todaySongs.includes(activeSongKey));
 
-  // Cleanup audio on unmount
+  // Cleanup audio & live now-playing indicator on unmount
   useEffect(() => {
     return () => {
       audioEngine.stop();
+      setAudioNowPlaying(null, false);
     };
-  }, []);
+  }, [setAudioNowPlaying]);
+
+  // Publish live now-playing title to AppState -> synced to Admin in near-real-time
+  useEffect(() => {
+    const activelyListening =
+      (isPlaying && !isPaused) || (Boolean(activeYoutubeId) && youtubeTracking);
+    if (activelyListening) {
+      const title = customSong ? customSong.title : activeItem.title;
+      setAudioNowPlaying(title, true);
+    } else {
+      setAudioNowPlaying(null, false);
+    }
+  }, [isPlaying, isPaused, activeYoutubeId, youtubeTracking, customSong, activeItem, setAudioNowPlaying]);
 
   // Fetch non-blocking iTunes direct MP3/M4A audio preview for any active song
   const fetchDirectPreview = async (query: string) => {

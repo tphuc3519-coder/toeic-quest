@@ -60,6 +60,8 @@ function createDefaultAudioHub(): AudioHubState {
     lastPlayedItemId: null,
     dailyGoalRewardedDates: [],
     recentHistory: [],
+    currentlyPlayingTitle: null,
+    isCurrentlyPlaying: false,
   };
 }
 
@@ -289,6 +291,7 @@ export interface AppStateContextValue {
     duration?: string;
     thumbnail?: string;
   }) => void;
+  setAudioNowPlaying: (title: string | null, isPlaying: boolean) => void;
 }
 
 const AppStateContext = createContext<AppStateContextValue | null>(null);
@@ -1691,6 +1694,23 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [pushToast]
   );
 
+  const setAudioNowPlaying = useCallback((title: string | null, isPlaying: boolean) => {
+    setState((prev) => {
+      const hub = prev.audioHub ?? createDefaultAudioHub();
+      if (hub.currentlyPlayingTitle === title && Boolean(hub.isCurrentlyPlaying) === isPlaying) {
+        return prev;
+      }
+      return {
+        ...prev,
+        audioHub: {
+          ...hub,
+          currentlyPlayingTitle: title,
+          isCurrentlyPlaying: isPlaying,
+        },
+      };
+    });
+  }, []);
+
   const resetDemoProgress = useCallback(() => {
     const fresh = createInitialState();
     setState(fresh);
@@ -1734,6 +1754,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       toggleAudioPreferredGenre,
       toggleAudioFavorite,
       recordDailySongPlayed,
+      setAudioNowPlaying,
     }),
     [
       state,
@@ -1770,6 +1791,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       toggleAudioPreferredGenre,
       toggleAudioFavorite,
       recordDailySongPlayed,
+      setAudioNowPlaying,
     ]
   );
 

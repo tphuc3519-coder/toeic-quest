@@ -90,6 +90,8 @@ export interface AdminLearnerRecord {
   audioRecentHistory: AudioHistoryEntry[];
   hasListenedAudioToday: boolean;
   hasUsedMusicOrAudioEver: boolean;
+  currentlyPlayingTitle: string | null;
+  isCurrentlyPlaying: boolean;
   // Live presence & navigation
   lastVisitedSection: NavSection | 'unknown';
   onlineStatus: 'online' | 'today' | 'offline';
@@ -406,11 +408,13 @@ export function buildAdminLearnerRecordFromSnapshot(params: {
   const lastActiveAt = params.lastActiveAt || new Date().toISOString();
   const ageMs = Date.now() - new Date(lastActiveAt).getTime();
   const onlineStatus: 'online' | 'today' | 'offline' =
-    ageMs <= 5 * 60 * 1000
+    ageMs <= 90 * 1000
       ? 'online'
       : lastActiveAt.slice(0, 10) === todayUtc || lastActiveAt.slice(0, 10) === todayLocal
         ? 'today'
         : 'offline';
+  const isCurrentlyPlaying = onlineStatus === 'online' && Boolean(hub?.isCurrentlyPlaying);
+  const currentlyPlayingTitle = isCurrentlyPlaying ? (hub?.currentlyPlayingTitle ?? null) : null;
 
   return {
     userId: params.userId,
@@ -461,6 +465,8 @@ export function buildAdminLearnerRecordFromSnapshot(params: {
     audioRecentHistory,
     hasListenedAudioToday,
     hasUsedMusicOrAudioEver,
+    currentlyPlayingTitle,
+    isCurrentlyPlaying,
     lastVisitedSection: snap?.lastVisitedSection ?? 'unknown',
     onlineStatus,
     lastActiveAt,
@@ -511,6 +517,28 @@ export async function fetchAllLearnersForAdmin(): Promise<{
   );
 
   return { learners, error: null };
+}
+
+/**
+ * Admin-only Realtime subscription: triggers callback immediately whenever ANY row
+ * in `public.user_profiles` is inserted or updated on Supabase.
+ */
+export function subscribeAdminLearnersRealtime(onChange: () => void): () => void {
+  if (!supabase) return () => {};
+  const channel = supabase
+    .channel(`admin-learners-live-${Date.now()}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'user_profiles' },
+      () => {
+        onChange();
+      }
+    )
+    .subscribe();
+
+  return () => {
+    void supabase?.removeChannel(channel);
+  };
 }
 
 /**

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Award,
@@ -16,6 +16,7 @@ import {
   Headphones,
   Lock,
   Music,
+  Radio,
   RefreshCw,
   RotateCcw,
   Search,
@@ -37,6 +38,7 @@ import {
   fetchAllLearnersForAdmin,
   isSupabaseConfigured,
   setLearnerActiveStatus,
+  subscribeAdminLearnersRealtime,
 } from '../services/supabase';
 import { AUDIO_GENRE_META } from '../data/audioHubData';
 import { NavSection } from '../types';
@@ -80,6 +82,11 @@ export const AdminDashboardPage: React.FC = () => {
   >('all');
   const [selectedLearner, setSelectedLearner] = useState<AdminLearnerRecord | null>(null);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
+  const [liveEnabled, setLiveEnabled] = useState(true);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState<string | null>(null);
+  const [recentlyUpdatedIds, setRecentlyUpdatedIds] = useState<Record<string, boolean>>({});
+  const prevTimestampsRef = useRef<Record<string, string>>({});
+  const fetchingRef = useRef(false);
 
   const buildLocalPreviewRow = useCallback((): AdminLearnerRecord => {
     const { profile, stats, testAttempts } = state;
@@ -113,29 +120,85 @@ export const AdminDashboardPage: React.FC = () => {
     });
   }, [state]);
 
-  const loadLearners = useCallback(async () => {
-    if (!isSupabaseConfigured) {
-      setLearners([buildLocalPreviewRow()]);
-      setErrorMsg(null);
-      return;
-    }
-    setLoading(true);
-    setErrorMsg(null);
-    const { learners: cloudRows, error } = await fetchAllLearnersForAdmin();
-    setLoading(false);
-    if (error) {
-      setErrorMsg(error);
-    } else {
-      setLearners(cloudRows);
-      setSelectedLearner((prev) =>
-        prev ? cloudRows.find((r) => r.userId === prev.userId) ?? prev : null
-      );
-    }
-  }, [buildLocalPreviewRow]);
+  const loadLearners = useCallback(
+    async (silent = false) => {
+      if (!isSupabaseConfigured) {
+        setLearners([buildLocalPreviewRow()]);
+        setLastRefreshedAt(new Date().toISOString());
+        setErrorMsg(null);
+        return;
+      }
+      if (fetchingRef.current) return;
+      fetchingRef.current = true;
+      if (!silent) {
+        setLoading(true);
+        setErrorMsg(null);
+      }
+      try {
+        const { learners: cloudRows, error } = await fetchAllLearnersForAdmin();
+        if (error) {
+          setErrorMsg(error);
+        } else {
+          setErrorMsg(null);
+          setLastRefreshedAt(new Date().toISOString());
 
+          // Highlight rows whose lastActiveAt changed since previous fetch
+          const changed: Record<string, boolean> = {};
+          const nextMap: Record<string, string> = {};
+          for (const r of cloudRows) {
+            nextMap[r.userId] = r.lastActiveAt;
+            const prevTs = prevTimestampsRef.current[r.userId];
+            if (prevTs && prevTs !== r.lastActiveAt) {
+              changed[r.userId] = true;
+            }
+          }
+          prevTimestampsRef.current = nextMap;
+          if (Object.keys(changed).length > 0) {
+            setRecentlyUpdatedIds(changed);
+            window.setTimeout(() => setRecentlyUpdatedIds({}), 2500);
+          }
+
+          setLearners(cloudRows);
+          setSelectedLearner((prev) =>
+            prev ? cloudRows.find((r) => r.userId === prev.userId) ?? prev : null
+          );
+        }
+      } finally {
+        fetchingRef.current = false;
+        if (!silent) setLoading(false);
+      }
+    },
+    [buildLocalPreviewRow]
+  );
+
+  // Initial load
   useEffect(() => {
-    void loadLearners();
+    void loadLearners(false);
   }, [loadLearners]);
+
+  // Near-real-time live updates: Supabase Realtime WebSocket + 5-second silent auto-polling fallback
+  useEffect(() => {
+    if (!isSupabaseConfigured || !liveEnabled) return;
+    let realtimeDebounce: number | null = null;
+    const unsubscribe = subscribeAdminLearnersRealtime(() => {
+      if (realtimeDebounce) window.clearTimeout(realtimeDebounce);
+      realtimeDebounce = window.setTimeout(() => {
+        void loadLearners(true);
+      }, 300);
+    });
+
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadLearners(true);
+      }
+    }, 5000);
+
+    return () => {
+      if (realtimeDebounce) window.clearTimeout(realtimeDebounce);
+      window.clearInterval(poll);
+      unsubscribe();
+    };
+  }, [liveEnabled, loadLearners]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -316,7 +379,25 @@ export const AdminDashboardPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={loadLearners}
+              onClick={() => setLiveEnabled((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                liveEnabled
+                  ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                  : 'border-white/15 bg-white/5 text-slate-300'
+              }`}
+              title="Bật/tắt chế độ tự động cập nhật real-time (WebSocket + mỗi 5 giây)"
+            >
+              <Radio className={`h-3.5 w-3.5 ${liveEnabled ? 'animate-pulse text-emerald-400' : ''}`} />
+              {liveEnabled ? 'LIVE (Realtime + 5s)' : 'Đã tạm dừng LIVE'}
+              {lastRefreshedAt && (
+                <span className="ml-1 font-mono text-[10px] opacity-80">
+                  · {new Date(lastRefreshedAt).toLocaleTimeString('vi-VN')}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => void loadLearners(false)}
               disabled={loading}
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-white/20"
             >
@@ -489,10 +570,15 @@ export const AdminDashboardPage: React.FC = () => {
                   ? 'Học hôm nay'
                   : formatRelativeTime(l.lastActiveAt);
 
+            const justUpdated = Boolean(recentlyUpdatedIds[l.userId]);
             return (
               <div
                 key={l.userId}
-                className="rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 transition hover:border-indigo-400/50 dark:border-slate-800 dark:bg-slate-950/60"
+                className={`rounded-2xl border p-3.5 transition-all duration-300 ${
+                  justUpdated
+                    ? 'border-emerald-400 bg-emerald-500/5 ring-2 ring-emerald-500/30 dark:bg-emerald-950/20'
+                    : 'border-slate-200 bg-slate-50/60 hover:border-indigo-400/50 dark:border-slate-800 dark:bg-slate-950/60'
+                }`}
               >
                 {/* Top Row: Avatar + Identity + Live Presence + Actions */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -529,6 +615,11 @@ export const AdminDashboardPage: React.FC = () => {
                             ● Đã khóa
                           </span>
                         )}
+                        {justUpdated && (
+                          <span className="rounded-full bg-teal-500/20 px-2 py-0.5 text-[10px] font-bold text-teal-600 dark:text-teal-300">
+                            ⚡ Vừa cập nhật
+                          </span>
+                        )}
                       </div>
                       <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
                         <span className="truncate font-mono">{l.email}</span>
@@ -536,7 +627,17 @@ export const AdminDashboardPage: React.FC = () => {
                         <span className="font-semibold text-indigo-600 dark:text-indigo-400">
                           Đang mở: {SECTION_LABELS[l.lastVisitedSection]}
                         </span>
+                        <span>·</span>
+                        <span className="font-mono text-[10px]">
+                          {new Date(l.lastActiveAt).toLocaleTimeString('vi-VN')}
+                        </span>
                       </div>
+                      {l.isCurrentlyPlaying && l.currentlyPlayingTitle && (
+                        <div className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full bg-pink-500/15 px-2.5 py-0.5 text-[11px] font-bold text-pink-600 dark:text-pink-300">
+                          <Music className="h-3 w-3 shrink-0 animate-bounce" />
+                          <span className="truncate">Đang phát trực tiếp: {l.currentlyPlayingTitle}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
 

@@ -171,16 +171,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [hydrateFromSupabaseUser]);
 
-  // Debounced auto-sync to Supabase cloud whenever ANY learning/music/navigation state changes
+  // Near-real-time cloud sync (fast 800ms debounce + no starvation + 15s live heartbeat)
   const audioSongsTodayKey = Object.values(state.audioHub?.dailySongsByDate ?? {})
     .map((arr) => arr.length)
     .join(',');
   const questClaimedCount = Object.values(state.questProgress).filter((q) => q.claimed).length;
+  const syncInFlightRef = useRef(false);
+  const lastSyncStartRef = useRef(0);
 
-  useEffect(() => {
-    if (!supabase || !authUser || isSuspended) return;
-    const timer = window.setTimeout(async () => {
-      setCloudSyncStatus('syncing');
+  const performSilentSync = useCallback(async () => {
+    if (!supabase || !authUser || isSuspended || syncInFlightRef.current) return;
+    syncInFlightRef.current = true;
+    lastSyncStartRef.current = Date.now();
+    setCloudSyncStatus('syncing');
+    try {
       const res = await syncStateToCloud(stateRef.current);
       if (res.ok) {
         setCloudSyncStatus('synced');
@@ -188,11 +192,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else {
         setCloudSyncStatus('error');
       }
-    }, 2000);
+    } finally {
+      syncInFlightRef.current = false;
+    }
+  }, [authUser, isSuspended]);
+
+  useEffect(() => {
+    if (!supabase || !authUser || isSuspended) return;
+    const msSinceLast = Date.now() - lastSyncStartRef.current;
+    // If it has been > 3s since last push, sync fast (350ms); otherwise debounce 800ms
+    const delay = msSinceLast > 3000 ? 350 : 800;
+    const timer = window.setTimeout(() => {
+      void performSilentSync();
+    }, delay);
     return () => window.clearTimeout(timer);
   }, [
     authUser,
     isSuspended,
+    performSilentSync,
     state.lastVisitedSection,
     state.profile.totalXp,
     state.profile.coins,
@@ -214,20 +231,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     state.audioHub?.completedItemIds.length,
     state.audioHub?.savedCustomSongs?.length,
     state.audioHub?.preferredGenres.length,
+    state.audioHub?.isCurrentlyPlaying,
+    state.audioHub?.currentlyPlayingTitle,
     audioSongsTodayKey,
   ]);
 
-  // Flush latest progress when learner switches tabs / hides mobile browser
+  // 15-second live presence heartbeat while learner tab is visible (keeps Admin Online/Live fresh!)
+  useEffect(() => {
+    if (!supabase || !authUser || isSuspended) return;
+    const heartbeat = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void performSilentSync();
+      }
+    }, 15000);
+    return () => window.clearInterval(heartbeat);
+  }, [authUser, isSuspended, performSilentSync]);
+
+  // Flush latest progress when learner switches tabs / locks phone / closes page
   useEffect(() => {
     if (!supabase || !authUser || isSuspended) return;
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden') {
-        void syncStateToCloud(stateRef.current);
+        void performSilentSync();
       }
     };
+    const handlePageHide = () => {
+      void syncStateToCloud(stateRef.current);
+    };
     document.addEventListener('visibilitychange', handleVisibility);
-    return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, [authUser, isSuspended]);
+    window.addEventListener('pagehide', handlePageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, [authUser, isSuspended, performSilentSync]);
 
   const loginWithGoogle = useCallback(async () => {
     setAuthError(null);

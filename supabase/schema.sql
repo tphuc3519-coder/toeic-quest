@@ -408,3 +408,16 @@ on conflict (user_id) do update set
   email = coalesce(excluded.email, public.user_profiles.email),
   google_avatar_url = coalesce(excluded.google_avatar_url, public.user_profiles.google_avatar_url),
   updated_at = now();
+
+-- Enable Supabase Realtime on user_profiles for instant Admin live updates
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'user_profiles'
+  ) then
+    alter publication supabase_realtime add table public.user_profiles;
+  end if;
+end $$;
