@@ -23,3 +23,8 @@ npm run dev
 1. Copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 2. Execute `supabase/schema.sql` in your Supabase SQL Editor.
 3. Without `.env`, the application runs seamlessly in **Local Demo Mode** with full LocalStorage persistence.
+
+## Production Deployment (Vercel + Google OAuth + Admin Control)
+- Configure `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_ADMIN_EMAILS` in Vercel **Settings → Environment Variables**.
+- Enable Google OAuth in Supabase (**Authentication → Sign In / Providers → Google**) and configure Redirect URLs for your Vercel domain.
+- Admin accounts listed in `VITE_ADMIN_EMAILS` automatically unlock the **Admin Control** dashboard to monitor learner progress and export CSV reports.
