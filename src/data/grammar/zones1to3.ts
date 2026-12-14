@@ -175,13 +175,14 @@ export const GRAMMAR_ZONES_1_TO_3: GrammarZone[] = [
         summaryVi: 'Diễn tả hành động bắt đầu trong quá khứ kéo dài tới hiện tại hoặc vừa mới hoàn tất còn kết quả ở hiện tại.',
         explanationVi: [
           'Kết nối quá khứ với hiện tại: sự việc bắt đầu trước đây và vẫn tiếp tục (since + mốc thời gian, for + khoảng thời gian).',
-          'Dấu hiệu TOEIC kinh điển: since, for, over the past/last + khoảng thời gian, recently, already, yet, so far, ever.',
-          'Lưu ý cấu trúc: S + have/has + V3/ed ... since + S + V2/ed (quá khứ đơn).',
+          'Dấu hiệu TOEIC kinh điển: since, for, over/in/during/for + the past/last + khoảng thời gian, recently = lately, already, yet, so far = up to now = to date, ever, số lần, so sánh nhất.',
+          'Biến đổi QKĐ ⇔ HTHT (PDF): S + started/began + V-ing/to V + time ago ⇔ S + have/has + PP + for/since; The last time + S + V2 + was... ⇔ S + haven’t/hasn’t + PP + for/since; This is the first time + S + have/has + PP (bỏ not/never/before).',
+          'Phân biệt: "has been to" (đã đến và đã trở về) ≠ "has gone to" (đang ở đó hoặc đang trên đường đến).',
         ],
         formulas: [
-          { label: 'Khẳng định (+)', formula: 'S + have/has + V3/ed' },
-          { label: 'Phủ định (-)', formula: 'S + have/has + not + V3/ed' },
-          { label: 'Với Since', formula: 'Present Perfect + since + mốc thời gian / Past Simple' },
+          { label: 'Khẳng định / Phủ định', formula: 'S + have/has + (not) + V3/ed  |  HTHT + since + QKĐ' },
+          { label: 'Biến đổi started / last', formula: 'started/began ... ago ⇔ have/has + PP + for  |  last V2 ... ago ⇔ haven’t/hasn’t + PP + for' },
+          { label: 'Lần đầu & Đảo ngữ Never', formula: 'This is the first time + S + have/has + PP ⇔ Never + have/has + S + PP + before' },
         ],
         examples: [
           { en: 'Revenue has grown by 18% since last January.', vi: 'Doanh thu đã tăng 18% kể từ tháng Giêng năm ngoái.' },

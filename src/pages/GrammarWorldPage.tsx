@@ -559,7 +559,7 @@ export const GrammarWorldPage: React.FC<GrammarWorldPageProps> = ({
                   : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
               }`}
             >
-              Tài Liệu Tra Cứu & Bộ Đề PDF (Batch 1 + 2)
+              Tài Liệu Tra Cứu & Bộ Đề PDF (Batch 1–3 · 27 PDF)
             </button>
           </div>
         </div>

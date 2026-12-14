@@ -37,11 +37,13 @@ import {
   DUAL_MEANING_NOUNS_17,
 } from '../../data/grammar/referenceLibraryBatch2';
 import { PDF_DRILL_DECKS, PdfDrillDeck } from '../../data/grammar/pdfExerciseBank';
+import { Batch3TabId, ReferenceLibraryBatch3Tabs } from './ReferenceLibraryBatch3Tabs';
 import { useAppState } from '../../context/AppStateContext';
 import { audioEngine } from '../../utils/audioEngine';
 
 type RefSubTab =
   | 'drills'
+  | Batch3TabId
   | 'phrasal-4'
   | 'relative'
   | 'sva'
@@ -276,6 +278,11 @@ export const ReferenceLibraryView: React.FC = () => {
         {(
           [
             { id: 'drills', label: `Bộ Đề PDF (${PDF_DRILL_DECKS.reduce((s, d) => s + d.questions.length, 0)} câu)`, icon: ListChecks },
+            { id: 'tenses-passive', label: '12 Thì, 7 Mẹo & Bị Động', icon: Table },
+            { id: 'reported-speech', label: 'Tường Thuật (83 V)', icon: Sparkles },
+            { id: 'comparison', label: 'So Sánh Toàn Tập', icon: BookMarked },
+            { id: 'tag-cleft-usedto', label: 'Câu Hỏi Đuôi, Chẻ & Used To', icon: HelpCircle },
+            { id: 'stress-pronunciation', label: 'Trọng Âm, Phát Âm & Âm Câm', icon: FileText },
             { id: 'phrasal-4', label: `Cụm Động Từ (${PHRASAL_VERBS_ENCYCLOPEDIA.length})`, icon: Sparkles },
             { id: 'relative', label: 'Mệnh Đề Quan Hệ & Rút Gọn', icon: Link2 },
             { id: 'sva', label: 'Hòa Hợp S-V (A–K)', icon: Table },
@@ -311,7 +318,7 @@ export const ReferenceLibraryView: React.FC = () => {
         <div className="space-y-4">
           <div className="rounded-xl border border-teal-500/30 bg-teal-500/5 px-4 py-3 text-xs text-teal-700 dark:text-teal-300">
             <FileText className="mr-1.5 inline h-4 w-4" />
-            <strong>Tài liệu đã tích hợp (Batch 1 + Batch 2 — 18 PDF):</strong> Phrasal Verbs 4 Nhóm & 211 câu, Mệnh đề quan hệ + 6 dạng rút gọn A–F, Hòa hợp Chủ-Vị (Bảng A–K) & 17 danh từ 2 nghĩa, Mạo từ A/An/The toàn tập, Modal Verbs + NEED, Điều kiện + Đảo ngữ + Wish, Nối câu, Cụm Giới từ, 133 Bất quy tắc, và 40 Mẫu câu hỏi.
+            <strong>Tài liệu đã tích hợp (Batch 1–3 — 27 PDF):</strong> 12 Thì + 7 Mẹo chia thì + Biến đổi QKĐ⇔HTHT + Takes⇔Spend, 11 Dạng Bị động, Tường thuật + 83 Động từ, So sánh toàn tập, Câu hỏi đuôi (19 luật) + Câu chẻ + 4 dạng Used to, Trọng âm &amp; Phát âm &amp; Âm câm, Phrasal Verbs 4 Nhóm, Mệnh đề quan hệ + 6 rút gọn A–F, Hòa hợp S-V (A–K), Mạo từ A/An/The, Modal Verbs + NEED, Điều kiện + Đảo ngữ, Nối câu, Cụm Giới từ, 133 Bất quy tắc và 40 Mẫu câu hỏi.
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -858,6 +865,13 @@ export const ReferenceLibraryView: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* BATCH 3 TABS (Tenses/Passive, Reported Speech, Comparison, Tag/Cleft/UsedTo, Stress/Pronunciation) */}
+      {(subTab === 'tenses-passive' ||
+        subTab === 'reported-speech' ||
+        subTab === 'comparison' ||
+        subTab === 'tag-cleft-usedto' ||
+        subTab === 'stress-pronunciation') && <ReferenceLibraryBatch3Tabs tab={subTab} />}
     </div>
   );
 };

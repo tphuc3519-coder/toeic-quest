@@ -415,8 +415,9 @@ export const GRAMMAR_ZONES_4_TO_7: GrammarZone[] = [
         titleVi: 'Câu Bị Động (Passive Voice)',
         summaryVi: 'Cấu trúc be + V3/ed ở mọi thì và mẹo nhận diện Chủ động vs Bị động trong 3 giây.',
         explanationVi: [
-          'Mẹo TOEIC nhanh: Ngoại động từ theo sau KHÔNG có tân ngữ trực tiếp (thường theo sau là giới từ, trạng từ hoặc dấu chấm) -> khả năng rất cao là BỊ ĐỘNG (be + V3/ed).',
-          'Chú ý bị động đặc biệt với "be required to V", "be scheduled to V", "be equipped with", "be located in".',
+          'Mẹo TOEIC nhanh: Ngoại động từ theo sau KHÔNG có tân ngữ trực tiếp (thường theo sau là giới từ, trạng từ hoặc dấu chấm) -> khả năng rất cao là BỊ ĐỘNG (be + V3/ed). Thứ tự chuẩn: Địa điểm → by + tác nhân → Thời gian.',
+          'Bẫy Nội động từ (KHÔNG chia bị động): happen, occur, appear, arrive, die, disappear, exist, belong to, consist of, fall, rise, remain, seem, take place...',
+          'Các dạng bị động đặc biệt (PDF I–XI): Truyền khiến (have/get + Vật + PP; be made/helped TO V0); Giác quan (be seen/heard + V-ing [1 phần] / TO V0 [toàn bộ]); Tường thuật (S + be said/thought + to V0 [cùng thì] / to have PP [khác thì]); Dùng WITH thay "by" cho be covered/crowded/filled WITH.',
         ],
         formulas: [
           { label: 'Tổng quát', formula: 'S + be (chia theo thì) + V3/ed (+ by Agent)' },
