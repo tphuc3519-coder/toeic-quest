@@ -448,9 +448,22 @@ export interface AudioHistoryEntry {
   playedAt: string;
 }
 
+export interface SavedCustomSong {
+  videoId: string;
+  title: string;
+  channel: string;
+  duration?: string;
+  thumbnail?: string;
+  playedAt: string;
+}
+
 export interface AudioHubState {
   dailyTargetMinutes: number; // default 30 min/day
   dailySecondsByDate: Record<string, number>; // YYYY-MM-DD -> active seconds listened
+  dailySongTarget?: number; // default 5 songs/day
+  dailySongsByDate?: Record<string, string[]>; // YYYY-MM-DD -> unique song keys listened
+  dailySongGoalRewardedDates?: string[];
+  savedCustomSongs?: SavedCustomSong[];
   preferredGenres: AudioHubGenre[];
   completedItemIds: string[];
   favoriteItemIds: string[];

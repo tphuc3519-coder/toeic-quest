@@ -9,6 +9,7 @@ import {
   QuestMetric,
   RecentActivityItem,
   ReviewQuestionItem,
+  SavedCustomSong,
   TestAttempt,
   ThemeMode,
   ToeicPart,
@@ -48,6 +49,10 @@ function createDefaultAudioHub(): AudioHubState {
   return {
     dailyTargetMinutes: 30,
     dailySecondsByDate: {},
+    dailySongTarget: 5,
+    dailySongsByDate: {},
+    dailySongGoalRewardedDates: [],
+    savedCustomSongs: [],
     preferredGenres: ['comedy', 'horror', 'music'],
     completedItemIds: [],
     favoriteItemIds: [],
@@ -276,6 +281,14 @@ export interface AppStateContextValue {
   }) => void;
   toggleAudioPreferredGenre: (genre: AudioHubGenre) => void;
   toggleAudioFavorite: (itemId: string) => void;
+  recordDailySongPlayed: (params: {
+    songKey: string;
+    title: string;
+    videoId?: string;
+    channel?: string;
+    duration?: string;
+    thumbnail?: string;
+  }) => void;
 }
 
 const AppStateContext = createContext<AppStateContextValue | null>(null);
@@ -1556,6 +1569,128 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   }, []);
 
+  const recordDailySongPlayed = useCallback(
+    (params: {
+      songKey: string;
+      title: string;
+      videoId?: string;
+      channel?: string;
+      duration?: string;
+      thumbnail?: string;
+    }) => {
+      const today = getLocalDateKey();
+      const nowIso = new Date().toISOString();
+      let newlyCounted = false;
+      let justHitDaily5 = false;
+      let countToday = 0;
+
+      setState((prev) => {
+        const hub = prev.audioHub ?? createDefaultAudioHub();
+        const songTarget = hub.dailySongTarget ?? 5;
+        const dailyMap = hub.dailySongsByDate ?? {};
+        const todayList = dailyMap[today] ?? [];
+        const alreadyCountedToday = todayList.includes(params.songKey);
+        const nextTodayList = alreadyCountedToday ? todayList : [...todayList, params.songKey];
+        countToday = nextTodayList.length;
+        newlyCounted = !alreadyCountedToday;
+
+        const rewardedDates = hub.dailySongGoalRewardedDates ?? [];
+        const hitFiveNow = !rewardedDates.includes(today) && nextTodayList.length >= songTarget;
+        if (hitFiveNow) justHitDaily5 = true;
+
+        // Persist custom searched song for quick replay
+        let nextSaved = hub.savedCustomSongs ?? [];
+        if (params.videoId) {
+          const entry: SavedCustomSong = {
+            videoId: params.videoId,
+            title: params.title,
+            channel: params.channel ?? 'YouTube Music',
+            duration: params.duration,
+            thumbnail: params.thumbnail,
+            playedAt: nowIso,
+          };
+          nextSaved = [entry, ...nextSaved.filter((s) => s.videoId !== params.videoId)].slice(0, 16);
+        }
+
+        const nextHub: AudioHubState = {
+          ...hub,
+          dailySongTarget: songTarget,
+          dailySongsByDate: { ...dailyMap, [today]: nextTodayList },
+          dailySongGoalRewardedDates: hitFiveNow ? [...rewardedDates, today] : rewardedDates,
+          savedCustomSongs: nextSaved,
+        };
+
+        // Award per-song XP up to daily target + big bonus at 5/5!
+        const songXp = newlyCounted && nextTodayList.length <= songTarget ? 20 : 0;
+        const songCoins = newlyCounted && nextTodayList.length <= songTarget ? 10 : 0;
+        const bonusXp = hitFiveNow ? 120 : 0;
+        const bonusCoins = hitFiveNow ? 50 : 0;
+        const totalXpGain = songXp + bonusXp;
+        const totalCoinsGain = songCoins + bonusCoins;
+
+        if (totalXpGain === 0 && totalCoinsGain === 0) {
+          return { ...prev, audioHub: nextHub };
+        }
+
+        const nextTotalXp = prev.profile.totalXp + totalXpGain;
+        const nextLevel = getLevelInfo(nextTotalXp).level;
+        const activities: RecentActivityItem[] = [...prev.recentActivity];
+        if (hitFiveNow) {
+          activities.unshift({
+            id: `act-song5-${Date.now()}`,
+            type: 'audio-hub' as const,
+            title: `Hoàn thành mục tiêu ${songTarget}/${songTarget} bài nhạc tiếng Anh hôm nay!`,
+            subtitle: 'Music Lounge · Daily 5 Songs',
+            xpEarned: bonusXp,
+            coinsEarned: bonusCoins,
+            timestamp: nowIso,
+          });
+        } else if (newlyCounted) {
+          activities.unshift({
+            id: `act-song-${Date.now()}`,
+            type: 'audio-hub' as const,
+            title: `Nghe nhạc (${nextTodayList.length}/${songTarget}): ${params.title}`,
+            subtitle: 'Music Lounge',
+            xpEarned: songXp,
+            coinsEarned: songCoins,
+            timestamp: nowIso,
+          });
+        }
+
+        return {
+          ...prev,
+          audioHub: nextHub,
+          profile: {
+            ...prev.profile,
+            totalXp: nextTotalXp,
+            weeklyXp: prev.profile.weeklyXp + totalXpGain,
+            monthlyXp: prev.profile.monthlyXp + totalXpGain,
+            level: nextLevel,
+            coins: prev.profile.coins + totalCoinsGain,
+          },
+          recentActivity: activities.slice(0, 30),
+        };
+      });
+
+      if (justHitDaily5) {
+        audioEngine.playSoundEffect('celebrate');
+        pushToast(
+          '🎵 Đạt mục tiêu 5/5 bài nhạc hôm nay!',
+          'Thưởng nóng +120 XP & +50 Coins!',
+          'emerald'
+        );
+      } else if (newlyCounted) {
+        audioEngine.playSoundEffect('coin');
+        pushToast(
+          `🎵 Đã tính bài nhạc ${countToday}/5 hôm nay!`,
+          `${params.title} (+20 XP · +10 Coins)`,
+          'indigo'
+        );
+      }
+    },
+    [pushToast]
+  );
+
   const resetDemoProgress = useCallback(() => {
     const fresh = createInitialState();
     setState(fresh);
@@ -1598,6 +1733,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       completeAudioHubItem,
       toggleAudioPreferredGenre,
       toggleAudioFavorite,
+      recordDailySongPlayed,
     }),
     [
       state,
@@ -1633,6 +1769,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       completeAudioHubItem,
       toggleAudioPreferredGenre,
       toggleAudioFavorite,
+      recordDailySongPlayed,
     ]
   );
 
