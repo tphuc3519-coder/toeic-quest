@@ -132,7 +132,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
   return (
     <div className="space-y-6">
       {/* Hero Profile + Animated Illustrated Banner + Continue Learning */}
-      <section className="hero-mesh-light dark:hero-mesh-dark relative overflow-hidden rounded-3xl border border-indigo-200/80 p-6 shadow-lg dark:border-indigo-500/25 sm:p-7">
+      <section className="hero-mesh relative overflow-hidden rounded-3xl border border-indigo-200/80 p-6 shadow-lg dark:border-indigo-500/25 sm:p-7">
         <div className="relative z-10 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <div className="flex items-start gap-4">

@@ -34,10 +34,11 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   const initials = username
     ? username
         .split(/\s+/)
-        .map((p) => p[0])
+        .map((p) => p.replace(/[^a-zA-Z0-9\u00C0-\u024F\u1E00-\u1EFF]/g, '')[0] ?? '')
+        .filter(Boolean)
         .join('')
         .slice(0, 2)
-        .toUpperCase()
+        .toUpperCase() || avatar.initials
     : avatar.initials;
 
   const showGoogleImg = Boolean(googleAvatarUrl && !imgFailed);
