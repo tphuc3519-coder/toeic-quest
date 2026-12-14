@@ -572,8 +572,14 @@ export const GRAMMAR_ZONES_4_TO_7: GrammarZone[] = [
         summaryVi: 'Giả định trái ngược với sự thật đã xảy ra trong quá khứ (tiếc nuối, rút kinh nghiệm).',
         explanationVi: [
           'Mệnh đề If chia Quá khứ hoàn thành (had + V3/ed); mệnh đề chính chia would/could/might + have + V3/ed.',
+          'Điều kiện hỗn hợp (If mix — đầu 3, đuôi 2): Giả định việc đã xảy ra ở quá khứ (yesterday, last, ago) ảnh hưởng tới kết quả ở hiện tại (now, today) → If + S + had + PP, S + would/could + V_inf.',
+          'Cấu trúc rút gọn "Nếu không vì / Nếu không có...": Without / But for + N = If it weren’t for (If 2) = If it hadn’t been for (If 3).',
         ],
-        formulas: [{ label: 'Loại 3', formula: 'If + S + had + V3/ed, S + would/could + have + V3/ed' }],
+        formulas: [
+          { label: 'Loại 3', formula: 'If + S + had + V3/ed, S + would/could + have + V3/ed' },
+          { label: 'If mix (đầu 3, đuôi 2)', formula: 'If + S + had + PP (yesterday/last), S + would/could + V_inf (now/today)' },
+          { label: 'Without / But for', formula: 'Without / But for + N = If it hadn’t been for + N (If 3)' },
+        ],
         examples: [{ en: 'If they had backed up the server, they would not have lost the records.', vi: 'Nếu họ đã sao lưu máy chủ, họ đã không làm mất hồ sơ.' }],
         commonMistakes: [{ wrong: 'If we had left earlier, we would catch the express train.', right: 'If we had left earlier, we would have caught the express train.', explanationVi: 'Sự việc đã xảy ra trong quá khứ -> mệnh đề chính phải là "would have caught".' }],
         toeicExamples: [{ en: 'Had the audit started earlier, the discrepancy would have been detected sooner.', vi: 'Nếu cuộc kiểm toán bắt đầu sớm hơn, sự chênh lệch đã được phát hiện sớm hơn.' }],
@@ -664,11 +670,13 @@ export const GRAMMAR_ZONES_4_TO_7: GrammarZone[] = [
         summaryVi: 'Phân biệt must / have to / should / may / might / could và modal hoàn thành (must have V3, should have V3).',
         explanationVi: [
           'Sau tất cả modal verbs (can, could, may, might, must, should, will, would) luôn là động từ nguyên mẫu không "to".',
-          'Modal hoàn thành: "must have V3" (chắc hẳn đã), "should have V3" (đáng lẽ ra đã nên làm nhưng không làm).',
+          'Mức độ bắt buộc: MUST (bắt buộc chủ quan / suy đoán chắc chắn) > HAVE TO (bắt buộc từ quy định bên ngoài) > SHOULD / OUGHT TO / HAD BETTER (nên). Phủ định: MUSTN’T (cấm) ≠ DON’T HAVE TO / NEEDN’T (không cần thiết).',
+          'Mạch văn quá khứ: must have + PP (ắt hẳn đã) >< can’t/couldn’t have + PP (chắc chắn đã không); should have + PP (nhẽ ra đã nên làm); needn’t have + PP (không cần nhưng ĐÃ làm) ≠ didn’t need to (không cần và ĐÃ KHÔNG làm).',
+          'Suy đoán hành động ĐANG diễn ra ở hiện tại: S + Modal + be + V-ing (e.g., He must be studying now).',
         ],
         formulas: [
-          { label: 'Cơ bản', formula: 'S + Modal + V_inf | S + Modal + be + V3/ed' },
-          { label: 'Quá khứ', formula: 'S + must/should/might + have + V3/ed' },
+          { label: 'Cơ bản & Đang diễn ra', formula: 'S + Modal + V_inf | S + Modal + be + V-ing (đang diễn ra)' },
+          { label: 'Quá khứ (Past Modals)', formula: 'must/can’t/should/could/might/needn’t + have + V3/ed' },
         ],
         examples: [{ en: 'All visitors must display a temporary pass while on campus.', vi: 'Mọi khách đến thăm phải đeo thẻ tạm trong khuôn viên.' }],
         commonMistakes: [{ wrong: 'Applicants must to attach a cover letter.', right: 'Applicants must attach a cover letter.', explanationVi: 'Không dùng "to" sau "must".' }],

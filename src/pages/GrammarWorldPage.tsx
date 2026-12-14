@@ -19,6 +19,7 @@ import { GrammarLesson, GrammarQuestion, GrammarZone } from '../types';
 import { ALL_GRAMMAR_LESSONS, GRAMMAR_ZONES, getLessonById, getZoneById } from '../data/grammar';
 import { useAppState } from '../context/AppStateContext';
 import { audioEngine } from '../utils/audioEngine';
+import { ReferenceLibraryView } from '../components/grammar/ReferenceLibraryView';
 
 interface GrammarWorldPageProps {
   initialLessonId?: string | null;
@@ -40,6 +41,7 @@ export const GrammarWorldPage: React.FC<GrammarWorldPageProps> = ({
     markQuestionForReview,
   } = useAppState();
 
+  const [worldMode, setWorldMode] = useState<'zones' | 'reference'>('zones');
   const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(initialLessonId ?? null);
   const [activeTab, setActiveTab] = useState<LessonTab>('theory');
@@ -534,8 +536,32 @@ export const GrammarWorldPage: React.FC<GrammarWorldPageProps> = ({
             Grammar World
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Master English grammar fundamentals with Vietnamese explanations, key formulas, common mistakes, TOEIC drills, and mastery tests.
+            Master English grammar fundamentals with Vietnamese explanations, key formulas, common mistakes, PDF reference tables, and mastery tests.
           </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setWorldMode('zones')}
+              className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                worldMode === 'zones'
+                  ? 'bg-indigo-600 text-white'
+                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+              }`}
+            >
+              10 Learning Zones ({totalLessons} bài)
+            </button>
+            <button
+              type="button"
+              onClick={() => setWorldMode('reference')}
+              className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                worldMode === 'reference'
+                  ? 'bg-teal-600 text-white'
+                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+              }`}
+            >
+              Tài Liệu Tra Cứu & Bộ Đề PDF (Batch 1)
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-col gap-2 sm:min-w-[240px]">
@@ -564,119 +590,125 @@ export const GrammarWorldPage: React.FC<GrammarWorldPageProps> = ({
         </div>
       </div>
 
-      {/* Instant Search Results */}
-      {searchQuery.trim() && (
-        <div className="rounded-2xl border border-indigo-500/30 bg-white p-5 dark:bg-slate-900/80">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-            Search Results ({filteredLessons.length})
-          </h2>
-          {filteredLessons.length === 0 ? (
-            <p className="mt-2 text-xs text-slate-500">No matching grammar topics found.</p>
-          ) : (
-            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredLessons.map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  onClick={() => openLesson(l)}
-                  className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition hover:border-indigo-500/50 dark:border-slate-800 dark:bg-slate-950/60"
-                >
-                  <div className="text-sm font-semibold text-slate-900 dark:text-white">{l.title}</div>
-                  <div className="text-xs text-teal-600 dark:text-teal-400">{l.titleVi}</div>
-                </button>
-              ))}
+      {worldMode === 'reference' ? (
+        <ReferenceLibraryView />
+      ) : (
+        <>
+          {/* Instant Search Results */}
+          {searchQuery.trim() && (
+            <div className="rounded-2xl border border-indigo-500/30 bg-white p-5 dark:bg-slate-900/80">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                Search Results ({filteredLessons.length})
+              </h2>
+              {filteredLessons.length === 0 ? (
+                <p className="mt-2 text-xs text-slate-500">No matching grammar topics found.</p>
+              ) : (
+                <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {filteredLessons.map((l) => (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => openLesson(l)}
+                      className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition hover:border-indigo-500/50 dark:border-slate-800 dark:bg-slate-950/60"
+                    >
+                      <div className="text-sm font-semibold text-slate-900 dark:text-white">{l.title}</div>
+                      <div className="text-xs text-teal-600 dark:text-teal-400">{l.titleVi}</div>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
-        </div>
-      )}
 
-      {/* 10 Zones Grid */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {GRAMMAR_ZONES.map((zone) => {
-          const masteredCount = zone.lessons.filter((l) =>
-            state.masteredLessonIds.includes(l.id)
-          ).length;
-          const zonePct = Math.round((masteredCount / zone.lessons.length) * 100);
+          {/* 10 Zones Grid */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {GRAMMAR_ZONES.map((zone) => {
+              const masteredCount = zone.lessons.filter((l) =>
+                state.masteredLessonIds.includes(l.id)
+              ).length;
+              const zonePct = Math.round((masteredCount / zone.lessons.length) * 100);
 
-          return (
-            <div
-              key={zone.id}
-              className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-500/40 dark:border-slate-800 dark:bg-slate-900/75"
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="rounded-lg bg-indigo-500/10 px-2.5 py-1 font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">
-                    ZONE {String(zone.number).padStart(2, '0')}
-                  </span>
-                  <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    {masteredCount}/{zone.lessons.length} mastered
-                  </span>
-                </div>
-                <h2 className="mt-3 text-lg font-bold text-slate-900 dark:text-white">
-                  {zone.title}
-                </h2>
-                <div className="text-xs font-semibold text-teal-600 dark:text-teal-400">
-                  {zone.titleVi}
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                  {zone.description}
-                </p>
+              return (
+                <div
+                  key={zone.id}
+                  className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-500/40 dark:border-slate-800 dark:bg-slate-900/75"
+                >
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="rounded-lg bg-indigo-500/10 px-2.5 py-1 font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                        ZONE {String(zone.number).padStart(2, '0')}
+                      </span>
+                      <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        {masteredCount}/{zone.lessons.length} mastered
+                      </span>
+                    </div>
+                    <h2 className="mt-3 text-lg font-bold text-slate-900 dark:text-white">
+                      {zone.title}
+                    </h2>
+                    <div className="text-xs font-semibold text-teal-600 dark:text-teal-400">
+                      {zone.titleVi}
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                      {zone.description}
+                    </p>
 
-                {/* Preview pills of topics */}
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {zone.lessons.slice(0, 5).map((l) => {
-                    const done = state.masteredLessonIds.includes(l.id);
-                    return (
+                    {/* Preview pills of topics */}
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {zone.lessons.slice(0, 5).map((l) => {
+                        const done = state.masteredLessonIds.includes(l.id);
+                        return (
+                          <button
+                            key={l.id}
+                            type="button"
+                            onClick={() => openLesson(l)}
+                            className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition ${
+                              done
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-slate-100 text-slate-600 hover:bg-indigo-500/15 hover:text-indigo-600 dark:bg-slate-800 dark:text-slate-300'
+                            }`}
+                          >
+                            {l.title}
+                          </button>
+                        );
+                      })}
+                      {zone.lessons.length > 5 && (
+                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500 dark:bg-slate-800">
+                          +{zone.lessons.length - 5} more
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-3">
+                    <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-teal-400 transition-all"
+                        style={{ width: `${zonePct}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
                       <button
-                        key={l.id}
                         type="button"
-                        onClick={() => openLesson(l)}
-                        className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition ${
-                          done
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-slate-100 text-slate-600 hover:bg-indigo-500/15 hover:text-indigo-600 dark:bg-slate-800 dark:text-slate-300'
-                        }`}
+                        onClick={() => setSelectedZoneId(zone.id)}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500"
                       >
-                        {l.title}
+                        Explore Zone <ArrowRight className="h-3.5 w-3.5" />
                       </button>
-                    );
-                  })}
-                  {zone.lessons.length > 5 && (
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500 dark:bg-slate-800">
-                      +{zone.lessons.length - 5} more
-                    </span>
-                  )}
+                      <button
+                        type="button"
+                        onClick={() => onLaunchMiniGame(zone.id)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                      >
+                        <Gamepad2 className="h-3.5 w-3.5" /> Mini Game
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-
-              <div className="mt-4 pt-3">
-                <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-teal-400 transition-all"
-                    style={{ width: `${zonePct}%` }}
-                  />
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedZoneId(zone.id)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500"
-                  >
-                    Explore Zone <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onLaunchMiniGame(zone.id)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                  >
-                    <Gamepad2 className="h-3.5 w-3.5" /> Mini Game
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   );
 };
