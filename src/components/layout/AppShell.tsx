@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  Radio,
   ScrollText,
   ShieldCheck,
   Sparkles,
@@ -19,19 +20,23 @@ import {
   Target,
   Trophy,
   User,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { NavSection } from '../../types';
 import { useAppState } from '../../context/AppStateContext';
 import { useAuth } from '../../context/AuthContext';
-import { getLevelInfo } from '../../utils/scoring';
+import { getLevelInfo, getLocalDateKey } from '../../utils/scoring';
+import { audioEngine } from '../../utils/audioEngine';
 import { UserAvatar } from '../ui/UserAvatar';
 
 export const NAV_ITEMS: { id: NavSection; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'grammar', label: 'Grammar World', icon: GraduationCap },
   { id: 'vocabulary', label: 'Vocabulary', icon: BookOpen },
-  { id: 'listening', label: 'Listening', icon: Headphones },
+  { id: 'listening', label: 'TOEIC Listening', icon: Headphones },
+  { id: 'audio-hub', label: 'Stories & Music', icon: Radio },
   { id: 'reading', label: 'Reading', icon: ScrollText },
   { id: 'mock-test', label: 'TOEIC Test', icon: FileCheck2 },
   { id: 'mini-games', label: 'Mini Games', icon: Gamepad2 },
@@ -56,6 +61,16 @@ export const AppShell: React.FC<AppShellProps> = ({
   const { state, setThemeMode, getQuestCurrent } = useAppState();
   const { isAdmin, isSupabaseReady, cloudSyncStatus, logout, triggerManualSync } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sfxOn, setSfxOn] = useState(() => audioEngine.isSfxEnabled());
+
+  const todayKey = getLocalDateKey();
+  const todayAudioMin = Math.floor((state.audioHub?.dailySecondsByDate?.[todayKey] ?? 0) / 60);
+
+  const toggleSfx = () => {
+    const next = !sfxOn;
+    setSfxOn(next);
+    audioEngine.setSfxEnabled(next);
+  };
 
   const visibleNavItems = isAdmin
     ? [...NAV_ITEMS, { id: 'admin' as NavSection, label: 'Admin Control', icon: ShieldCheck }]
@@ -89,52 +104,68 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      {/* Desktop Sidebar */}
+      {/* Desktop Sidebar (Compact Sleek) */}
       {!hideChrome && (
-        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/75 lg:flex">
+        <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/85 lg:flex">
           {/* Brand */}
-          <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800/80">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-teal-500 text-white shadow-sm">
-              <Sparkles className="h-5 w-5" />
+          <div className="flex items-center gap-2.5 border-b border-slate-200 px-4 py-3 dark:border-slate-800/80">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 via-violet-500 to-teal-400 text-white shadow-sm">
+              <Sparkles className="h-4 w-4" />
             </div>
             <div>
               <div className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
                 TOEIC QUEST
               </div>
-              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                Gamified Mastery Suite
+              <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                Gamified English Hub
               </div>
             </div>
           </div>
 
           {/* Navigation Links */}
-          <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+          <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5 py-2.5">
             {visibleNavItems.map((item) => {
               const Icon = item.icon;
               const active = activeSection === item.id;
               const isAdminNav = item.id === 'admin';
+              const isAudioHub = item.id === 'audio-hub';
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => onNavigate(item.id)}
-                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-[13px] font-semibold transition-all ${
                     active
                       ? isAdminNav
-                        ? 'bg-gradient-to-r from-teal-600 to-emerald-500 text-white shadow-md shadow-teal-600/25'
-                        : 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-600/25'
+                        ? 'bg-gradient-to-r from-teal-600 to-emerald-500 text-white shadow-sm'
+                        : isAudioHub
+                          ? 'bg-gradient-to-r from-pink-600 to-indigo-600 text-white shadow-sm'
+                          : 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
                       : isAdminNav
                         ? 'border border-teal-500/25 bg-teal-500/5 text-teal-700 hover:bg-teal-500/15 dark:text-teal-300'
                         : 'text-slate-600 hover:translate-x-0.5 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
                   }`}
                 >
-                  <span className="flex items-center gap-3">
-                    <Icon className={`h-4 w-4 ${active ? 'text-white' : isAdminNav ? 'text-teal-500' : 'text-slate-400'}`} />
+                  <span className="flex items-center gap-2.5">
+                    <Icon className={`h-4 w-4 ${active ? 'text-white' : isAdminNav ? 'text-teal-500' : isAudioHub ? 'text-pink-500' : 'text-slate-400'}`} />
                     {item.label}
                   </span>
                   {item.id === 'quests' && claimableCount > 0 && (
                     <span className="rounded-full bg-amber-500 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-950">
                       {claimableCount}
+                    </span>
+                  )}
+                  {isAudioHub && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 font-mono text-[9.5px] font-bold ${
+                        active
+                          ? 'bg-white/20 text-white'
+                          : todayAudioMin >= 30
+                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+                            : 'bg-pink-500/15 text-pink-600 dark:text-pink-300'
+                      }`}
+                    >
+                      {todayAudioMin}/30m
                     </span>
                   )}
                 </button>
@@ -239,6 +270,18 @@ export const AppShell: React.FC<AppShellProps> = ({
               </div>
               <button
                 type="button"
+                onClick={toggleSfx}
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${
+                  sfxOn
+                    ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300'
+                    : 'border-slate-200 text-slate-400 dark:border-slate-800'
+                }`}
+                title={sfxOn ? 'Tắt hiệu ứng âm thanh vui nhộn' : 'Bật hiệu ứng âm thanh vui nhộn'}
+              >
+                {sfxOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
                 onClick={() => setThemeMode(profile.themeMode === 'dark' ? 'light' : 'dark')}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
                 title="Toggle light/dark theme"
@@ -263,7 +306,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           className={
             hideChrome
               ? 'w-full flex-1'
-              : 'mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-10'
+              : 'mx-auto w-full max-w-7xl flex-1 px-4 py-4 pb-24 sm:px-6 lg:px-7 lg:pb-8'
           }
         >
           {children}
@@ -322,7 +365,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* Mobile Quick Bottom Nav */}
       {!hideChrome && (
         <nav className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t border-slate-200 bg-white/95 py-2 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 lg:hidden">
-          {(['home', 'grammar', 'vocabulary', 'mock-test', 'mini-games'] as NavSection[]).map((id) => {
+          {(['home', 'grammar', 'audio-hub', 'mock-test', 'mini-games'] as NavSection[]).map((id) => {
             const item = NAV_ITEMS.find((n) => n.id === id)!;
             const Icon = item.icon;
             const active = activeSection === id;

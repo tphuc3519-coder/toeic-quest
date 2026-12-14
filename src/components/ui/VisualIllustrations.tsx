@@ -320,62 +320,63 @@ export const GrammarZoneBannerArt: React.FC<{ zoneNumber: number; className?: st
  * Illustrated Quick-Launch Module Card Artwork for the Home Dashboard.
  */
 export const ModuleVisualArt: React.FC<{
-  kind: 'grammar' | 'vocab' | 'listening' | 'reading' | 'mock' | 'games';
+  kind: 'grammar' | 'vocab' | 'listening' | 'audio' | 'reading' | 'mock' | 'games';
 }> = ({ kind }) => {
   const styles = {
     grammar: { from: '#4f46e5', to: '#7c3aed', glyph: 'Aa', tag: '62 Lessons' },
     vocab: { from: '#0d9488', to: '#0284c7', glyph: '★', tag: '14 Topics' },
     listening: { from: '#2563eb', to: '#06b6d4', glyph: '♪', tag: 'Parts 1–4' },
+    audio: { from: '#ec4899', to: '#6366f1', glyph: '🎧', tag: '30m / Day' },
     reading: { from: '#059669', to: '#14b8a6', glyph: '¶', tag: 'Parts 5–7' },
     mock: { from: '#d97706', to: '#ea580c', glyph: '990', tag: '200 Qs' },
     games: { from: '#db2777', to: '#7c3aed', glyph: '⚔', tag: '8 Modes' },
   }[kind];
 
   return (
-    <svg viewBox="0 0 180 68" className="h-16 w-full rounded-xl" aria-hidden="true">
+    <svg viewBox="0 0 180 62" className="h-14 w-full rounded-xl" aria-hidden="true">
       <defs>
         <linearGradient id={`mod-${kind}`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor={styles.from} />
           <stop offset="100%" stopColor={styles.to} />
         </linearGradient>
       </defs>
-      <rect width="180" height="68" fill={`url(#mod-${kind})`} />
-      <circle cx="152" cy="14" r="34" fill="#ffffff" fillOpacity="0.16" />
-      <circle cx="18" cy="60" r="24" fill="#0f172a" fillOpacity="0.18" />
-      {kind === 'listening' && (
-        <g transform="translate(116, 18)">
+      <rect width="180" height="62" fill={`url(#mod-${kind})`} />
+      <circle cx="152" cy="14" r="32" fill="#ffffff" fillOpacity="0.16" />
+      <circle cx="18" cy="56" r="22" fill="#0f172a" fillOpacity="0.18" />
+      {(kind === 'listening' || kind === 'audio') && (
+        <g transform="translate(116, 15)">
           {[0, 1, 2, 3, 4].map((i) => (
             <rect
               key={i}
               x={i * 9}
               y={4}
               width="5"
-              height="28"
+              height="26"
               rx="2.5"
               fill="#ffffff"
-              fillOpacity="0.85"
+              fillOpacity="0.88"
               className="animate-wave-bar"
-              style={{ animationDelay: `${i * 0.15}s` }}
+              style={{ animationDelay: `${i * 0.14}s` }}
             />
           ))}
         </g>
       )}
-      {kind !== 'listening' && (
+      {kind !== 'listening' && kind !== 'audio' && (
         <text
           x="145"
-          y="45"
+          y="42"
           textAnchor="middle"
           fill="#ffffff"
           fillOpacity="0.92"
-          fontSize={styles.glyph.length > 2 ? '20' : '26'}
+          fontSize={styles.glyph.length > 2 ? '19' : '24'}
           fontWeight="900"
           fontFamily="monospace"
         >
           {styles.glyph}
         </text>
       )}
-      <rect x="12" y="12" width="66" height="20" rx="10" fill="#0f172a" fillOpacity="0.34" />
-      <text x="45" y="25.5" textAnchor="middle" fill="#ffffff" fontSize="9.5" fontWeight="700" fontFamily="monospace">
+      <rect x="10" y="10" width="68" height="19" rx="9.5" fill="#0f172a" fillOpacity="0.34" />
+      <text x="44" y="23" textAnchor="middle" fill="#ffffff" fontSize="9.2" fontWeight="700" fontFamily="monospace">
         {styles.tag}
       </text>
     </svg>

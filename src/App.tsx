@@ -9,6 +9,7 @@ import { HomeDashboard } from './pages/HomeDashboard';
 import { GrammarWorldPage } from './pages/GrammarWorldPage';
 import { VocabularyPage } from './pages/VocabularyPage';
 import { ListeningPage } from './pages/ListeningPage';
+import { AudioHubPage } from './pages/AudioHubPage';
 import { ReadingPage } from './pages/ReadingPage';
 import { MockTestPage } from './pages/MockTestPage';
 import { MiniGamesPage } from './pages/MiniGamesPage';
@@ -16,6 +17,7 @@ import { QuestsShopPage } from './pages/QuestsShopPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { audioEngine } from './utils/audioEngine';
 
 const ToeicQuestApp: React.FC = () => {
   const { setLastVisited } = useAppState();
@@ -30,6 +32,7 @@ const ToeicQuestApp: React.FC = () => {
 
   const handleNavigate = useCallback(
     (next: NavSection, opts?: { lessonId?: string; subTab?: string; zoneId?: string }) => {
+      audioEngine.playSoundEffect('click');
       setSection(next);
       setLastVisited(next, opts?.lessonId);
       setGrammarLessonTarget(opts?.lessonId ?? null);
@@ -67,6 +70,7 @@ const ToeicQuestApp: React.FC = () => {
           )}
           {section === 'vocabulary' && <VocabularyPage />}
           {section === 'listening' && <ListeningPage />}
+          {section === 'audio-hub' && <AudioHubPage />}
           {section === 'reading' && <ReadingPage />}
           {section === 'mock-test' && (
             <MockTestPage

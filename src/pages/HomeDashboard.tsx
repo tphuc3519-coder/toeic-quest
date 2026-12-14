@@ -26,6 +26,7 @@ import { ALL_GRAMMAR_LESSONS } from '../data/grammar';
 import { VOCABULARY_WORDS } from '../data/vocabData';
 import { BOSS_DEFINITIONS, DAILY_LOGIN_REWARDS, QUEST_DEFINITIONS, SHOP_ITEMS } from '../data/gamificationData';
 import { calculateOverallEstimatedToeic, getLevelInfo, getLocalDateKey } from '../utils/scoring';
+import { audioEngine } from '../utils/audioEngine';
 import { UserAvatar } from '../components/ui/UserAvatar';
 import {
   AnimatedNumber,
@@ -44,6 +45,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
   const today = getLocalDateKey();
   const todayLog = dailyLogs[today];
   const todayMinutes = todayLog?.studyMinutes ?? 0;
+  const todayAudioMin = Math.floor((state.audioHub?.dailySecondsByDate?.[today] ?? 0) / 60);
   const levelInfo = getLevelInfo(profile.totalXp);
 
   const latestFull = state.testAttempts.find((a) => a.mode === 'full');
@@ -130,9 +132,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Hero Profile + Animated Illustrated Banner + Continue Learning */}
-      <section className="hero-mesh relative overflow-hidden rounded-3xl border border-indigo-200/80 p-6 shadow-lg dark:border-indigo-500/25 sm:p-7">
+    <div className="space-y-4">
+      {/* Compact Hero Profile + Animated Illustrated Banner + Continue Learning */}
+      <section className="hero-mesh relative overflow-hidden rounded-2xl border border-indigo-200/80 p-4 shadow-md dark:border-indigo-500/25 sm:p-5">
         <div className="relative z-10 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <div className="flex items-start gap-4">
@@ -192,12 +194,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
               </div>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center gap-2.5">
               {!loginClaimedToday && (
                 <button
                   type="button"
-                  onClick={claimDailyLoginReward}
-                  className="card-lift inline-flex items-center gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/15 px-4 py-3 text-sm font-bold text-amber-700 transition hover:bg-amber-500/25 dark:text-amber-300"
+                  onClick={() => {
+                    audioEngine.playSoundEffect('coin');
+                    claimDailyLoginReward();
+                  }}
+                  className="card-lift inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2.5 text-xs font-bold text-amber-700 transition hover:bg-amber-500/25 dark:text-amber-300"
                 >
                   <Gift className="h-4 w-4 animate-bounce" />
                   Claim Day {activeLoginReward.day} (+{activeLoginReward.coins}c)
@@ -206,16 +211,24 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
               <button
                 type="button"
                 onClick={handleContinueLearning}
-                className="btn-shimmer inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-teal-500 px-6 py-3.5 text-sm font-extrabold tracking-wide text-white shadow-lg shadow-indigo-600/30 transition hover:scale-[1.02] active:scale-[0.98]"
+                className="btn-shimmer inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-teal-500 px-5 py-2.5 text-xs font-extrabold tracking-wide text-white shadow-md shadow-indigo-600/30 transition hover:scale-[1.02] active:scale-[0.98]"
               >
-                <Play className="h-4 w-4 fill-current" />
+                <Play className="h-3.5 w-3.5 fill-current" />
                 CONTINUE LEARNING
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('audio-hub')}
+                className="card-lift inline-flex items-center gap-2 rounded-xl border border-pink-500/35 bg-pink-500/10 px-3.5 py-2.5 text-xs font-bold text-pink-600 transition hover:bg-pink-500/20 dark:text-pink-300"
+              >
+                <Headphones className="h-3.5 w-3.5" />
+                Audio 30p ({todayAudioMin}/30m)
               </button>
             </div>
           </div>
 
           <div className="hidden lg:col-span-4 lg:block">
-            <HeroLearningBannerArt className="h-44 w-full" />
+            <HeroLearningBannerArt className="h-36 w-full" />
           </div>
         </div>
       </section>
@@ -312,10 +325,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
           </h2>
           <span className="text-xs text-slate-500">Chọn chế độ luyện tập ngay</span>
         </div>
-        <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
           {(
             [
               { kind: 'grammar', title: 'Grammar World', sub: '10 Zones · 35 PDF', nav: 'grammar' },
+              { kind: 'audio', title: 'Stories & Music', sub: `${todayAudioMin}/30m hôm nay`, nav: 'audio-hub' },
               { kind: 'vocab', title: 'Vocabulary', sub: 'Flashcard SM-2', nav: 'vocabulary' },
               { kind: 'listening', title: 'Listening', sub: 'Audio Parts 1–4', nav: 'listening' },
               { kind: 'reading', title: 'Reading', sub: 'Passages 5–7', nav: 'reading' },
@@ -327,16 +341,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
               key={m.kind}
               type="button"
               onClick={() => onNavigate(m.nav)}
-              className="card-lift group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-2.5 text-left transition hover:border-indigo-500/50 dark:border-slate-800 dark:bg-slate-900/80"
+              className="card-lift group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 text-left transition hover:border-indigo-500/50 dark:border-slate-800 dark:bg-slate-900/80"
             >
               <div className="overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-[1.03]">
                 <ModuleVisualArt kind={m.kind} />
               </div>
-              <div className="mt-2.5 px-1">
-                <div className="text-xs font-extrabold text-slate-900 group-hover:text-indigo-600 dark:text-white dark:group-hover:text-teal-300">
+              <div className="mt-2 px-1">
+                <div className="truncate text-xs font-extrabold text-slate-900 group-hover:text-indigo-600 dark:text-white dark:group-hover:text-teal-300">
                   {m.title}
                 </div>
-                <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{m.sub}</div>
+                <div className="mt-0.5 truncate text-[10.5px] text-slate-500 dark:text-slate-400">{m.sub}</div>
               </div>
             </button>
           ))}

@@ -87,6 +87,11 @@ export const AdminDashboardPage: React.FC = () => {
       grammarMasteredCount: masteredLessonIds.length,
       vocabLearnedCount: Object.keys(vocabProgress).length,
       mockTestsTaken: testAttempts.length,
+      audioTodayMinutes: Math.floor(
+        (state.audioHub?.dailySecondsByDate?.[new Date().toISOString().slice(0, 10)] ?? 0) / 60
+      ),
+      audioTotalMinutes: Math.round((state.audioHub?.totalSecondsListened ?? 0) / 60),
+      audioCompletedCount: state.audioHub?.completedItemIds?.length ?? 0,
       lastActiveAt: new Date().toISOString(),
       snapshot: state,
     };
@@ -433,7 +438,9 @@ export const AdminDashboardPage: React.FC = () => {
                     <div className="flex items-center gap-1 text-amber-500">
                       <Flame className="h-3.5 w-3.5" /> {l.currentStreak}d
                     </div>
-                    <div className="text-[11px] text-slate-500">{l.studyMinutes} phút</div>
+                    <div className="text-[11px] text-slate-500">
+                      {l.studyMinutes}p học · 🎧 {l.audioTodayMinutes}/30p ({l.audioCompletedCount} bài)
+                    </div>
                   </td>
                   <td className="py-3 pr-4">
                     <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">

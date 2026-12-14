@@ -7,6 +7,7 @@ export type NavSection =
   | 'grammar'
   | 'vocabulary'
   | 'listening'
+  | 'audio-hub'
   | 'reading'
   | 'mock-test'
   | 'mini-games'
@@ -383,12 +384,75 @@ export interface DailyActivityLog {
 
 export interface RecentActivityItem {
   id: string;
-  type: 'lesson' | 'vocab' | 'listening' | 'reading' | 'mock-test' | 'mini-game' | 'quest' | 'achievement' | 'shop';
+  type: 'lesson' | 'vocab' | 'listening' | 'audio-hub' | 'reading' | 'mock-test' | 'mini-game' | 'quest' | 'achievement' | 'shop';
   title: string;
   subtitle: string;
   xpEarned: number;
   coinsEarned: number;
   timestamp: string;
+}
+
+// --- Audio Hub (Stories, Famous Songs & Podcasts — 30 min/day) ---
+export type AudioHubCategory = 'story' | 'song' | 'podcast';
+export type AudioHubGenre = 'comedy' | 'horror' | 'mystery' | 'scifi' | 'motivation' | 'music' | 'lifestyle';
+
+export interface AudioHubScriptLine extends Omit<AudioLine, 'speaker'> {
+  speaker: string;
+  vi: string;
+}
+
+export interface AudioHubVocab {
+  word: string;
+  meaningVi: string;
+  partOfSpeech: string;
+}
+
+export interface AudioHubQuiz {
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanationVi: string;
+}
+
+export interface AudioHubItem {
+  id: string;
+  category: AudioHubCategory;
+  genre: AudioHubGenre;
+  title: string;
+  titleVi: string;
+  artistOrHost: string;
+  difficulty: DifficultyLevel;
+  estimatedMinutes: number;
+  summaryVi: string;
+  coverMotif: 'comedy' | 'horror' | 'mystery' | 'scifi' | 'motivation' | 'song' | 'podcast';
+  externalListenUrl?: string;
+  externalListenLabel?: string;
+  lines: AudioHubScriptLine[];
+  vocabulary: AudioHubVocab[];
+  quiz: AudioHubQuiz;
+  xpReward: number;
+  coinReward: number;
+}
+
+export interface AudioHistoryEntry {
+  itemId: string;
+  title: string;
+  category: AudioHubCategory;
+  genre: AudioHubGenre;
+  seconds: number;
+  playedAt: string;
+}
+
+export interface AudioHubState {
+  dailyTargetMinutes: number; // default 30 min/day
+  dailySecondsByDate: Record<string, number>; // YYYY-MM-DD -> active seconds listened
+  preferredGenres: AudioHubGenre[];
+  completedItemIds: string[];
+  favoriteItemIds: string[];
+  totalSecondsListened: number;
+  lastPlayedItemId: string | null;
+  dailyGoalRewardedDates: string[];
+  recentHistory: AudioHistoryEntry[];
 }
 
 export interface LeaderboardEntry {
@@ -443,4 +507,5 @@ export interface AppState {
   };
   lastVisitedSection: NavSection;
   lastLessonId: string | null;
+  audioHub?: AudioHubState;
 }

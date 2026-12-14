@@ -194,6 +194,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     state.stats.totalQuestionsAnswered,
     state.stats.totalStudyMinutes,
     state.testAttempts.length,
+    state.audioHub?.totalSecondsListened,
+    state.audioHub?.completedItemIds.length,
   ]);
 
   const loginWithGoogle = useCallback(async () => {

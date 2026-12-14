@@ -56,6 +56,9 @@ export interface AdminLearnerRecord {
   grammarMasteredCount: number;
   vocabLearnedCount: number;
   mockTestsTaken: number;
+  audioTodayMinutes: number;
+  audioTotalMinutes: number;
+  audioCompletedCount: number;
   lastActiveAt: string;
   snapshot?: AppState | null;
 }
@@ -348,6 +351,11 @@ export async function fetchAllLearnersForAdmin(): Promise<{
       grammarMasteredCount: snap?.masteredLessonIds?.length ?? 0,
       vocabLearnedCount: snap?.vocabProgress ? Object.keys(snap.vocabProgress).length : 0,
       mockTestsTaken: snap?.testAttempts?.length ?? 0,
+      audioTodayMinutes: Math.floor(
+        (snap?.audioHub?.dailySecondsByDate?.[new Date().toISOString().slice(0, 10)] ?? 0) / 60
+      ),
+      audioTotalMinutes: Math.round((snap?.audioHub?.totalSecondsListened ?? 0) / 60),
+      audioCompletedCount: snap?.audioHub?.completedItemIds?.length ?? 0,
       lastActiveAt: (row.last_active_at as string) || (row.updated_at as string) || new Date().toISOString(),
       snapshot: snap,
     };

@@ -2,6 +2,9 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import {
   AccentTheme,
   AppState,
+  AudioHubCategory,
+  AudioHubGenre,
+  AudioHubState,
   NavSection,
   QuestMetric,
   RecentActivityItem,
@@ -39,6 +42,20 @@ export interface ToastNotification {
 export interface LevelUpEvent {
   newLevel: number;
   previousLevel: number;
+}
+
+function createDefaultAudioHub(): AudioHubState {
+  return {
+    dailyTargetMinutes: 30,
+    dailySecondsByDate: {},
+    preferredGenres: ['comedy', 'horror', 'music'],
+    completedItemIds: [],
+    favoriteItemIds: [],
+    totalSecondsListened: 0,
+    lastPlayedItemId: null,
+    dailyGoalRewardedDates: [],
+    recentHistory: [],
+  };
 }
 
 function createInitialState(): AppState {
@@ -121,6 +138,7 @@ function createInitialState(): AppState {
     },
     lastVisitedSection: 'home',
     lastLessonId: 'tense-present-simple',
+    audioHub: createDefaultAudioHub(),
   };
 }
 
@@ -135,6 +153,7 @@ function hydrateState(): AppState {
       ...parsed,
       profile: { ...fallback.profile, ...(parsed.profile ?? {}) },
       stats: { ...fallback.stats, ...(parsed.stats ?? {}) },
+      audioHub: { ...createDefaultAudioHub(), ...(parsed.audioHub ?? {}) },
     };
 
     // Update streak based on local date difference (using streak freeze if missed 1 day)
@@ -241,6 +260,22 @@ export interface AppStateContextValue {
   resetDemoProgress: () => void;
   getQuestCurrent: (questId: string) => { current: number; claimed: boolean };
   getAchievementProgress: (achievementId: string) => number;
+  recordAudioListeningSeconds: (params: {
+    itemId: string;
+    title: string;
+    category: AudioHubCategory;
+    genre: AudioHubGenre;
+    seconds: number;
+  }) => void;
+  completeAudioHubItem: (params: {
+    itemId: string;
+    title: string;
+    category: AudioHubCategory;
+    xpReward: number;
+    coinReward: number;
+  }) => void;
+  toggleAudioPreferredGenre: (genre: AudioHubGenre) => void;
+  toggleAudioFavorite: (itemId: string) => void;
 }
 
 const AppStateContext = createContext<AppStateContextValue | null>(null);
@@ -1321,7 +1356,204 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
 
   const replaceFullState = useCallback((nextState: AppState) => {
-    setState(nextState);
+    setState({
+      ...nextState,
+      audioHub: { ...createDefaultAudioHub(), ...(nextState.audioHub ?? {}) },
+    });
+  }, []);
+
+  const recordAudioListeningSeconds = useCallback(
+    (params: {
+      itemId: string;
+      title: string;
+      category: AudioHubCategory;
+      genre: AudioHubGenre;
+      seconds: number;
+    }) => {
+      if (params.seconds <= 0) return;
+      const today = getLocalDateKey();
+      let justHitDaily30 = false;
+
+      setState((prev) => {
+        const hub = prev.audioHub ?? createDefaultAudioHub();
+        const prevTodaySec = hub.dailySecondsByDate[today] ?? 0;
+        const nextTodaySec = prevTodaySec + params.seconds;
+        const targetSec = (hub.dailyTargetMinutes || 30) * 60;
+        const alreadyRewarded = hub.dailyGoalRewardedDates.includes(today);
+        const hitNow = !alreadyRewarded && nextTodaySec >= targetSec;
+        if (hitNow) justHitDaily30 = true;
+
+        const nowIso = new Date().toISOString();
+        const existingIdx = hub.recentHistory.findIndex(
+          (h) => h.itemId === params.itemId && h.playedAt.startsWith(today)
+        );
+        const nextHistory = [...hub.recentHistory];
+        if (existingIdx >= 0) {
+          nextHistory[existingIdx] = {
+            ...nextHistory[existingIdx],
+            seconds: nextHistory[existingIdx].seconds + params.seconds,
+            playedAt: nowIso,
+          };
+        } else {
+          nextHistory.unshift({
+            itemId: params.itemId,
+            title: params.title,
+            category: params.category,
+            genre: params.genre,
+            seconds: params.seconds,
+            playedAt: nowIso,
+          });
+        }
+
+        const nextHub: AudioHubState = {
+          ...hub,
+          dailySecondsByDate: { ...hub.dailySecondsByDate, [today]: nextTodaySec },
+          totalSecondsListened: hub.totalSecondsListened + params.seconds,
+          lastPlayedItemId: params.itemId,
+          dailyGoalRewardedDates: hitNow
+            ? [...hub.dailyGoalRewardedDates, today]
+            : hub.dailyGoalRewardedDates,
+          recentHistory: nextHistory.slice(0, 25),
+        };
+
+        if (!hitNow) {
+          return { ...prev, audioHub: nextHub };
+        }
+
+        const bonusXp = 150;
+        const bonusCoins = 60;
+        const nextTotalXp = prev.profile.totalXp + bonusXp;
+        const nextLevel = getLevelInfo(nextTotalXp).level;
+        return {
+          ...prev,
+          audioHub: nextHub,
+          profile: {
+            ...prev.profile,
+            totalXp: nextTotalXp,
+            weeklyXp: prev.profile.weeklyXp + bonusXp,
+            monthlyXp: prev.profile.monthlyXp + bonusXp,
+            level: nextLevel,
+            coins: prev.profile.coins + bonusCoins,
+          },
+          recentActivity: [
+            {
+              id: `act-audio30-${Date.now()}`,
+              type: 'audio-hub' as const,
+              title: 'Hoàn thành mục tiêu Nghe 30 phút/ngày!',
+              subtitle: 'Audio Hub · Stories, Songs & Podcasts',
+              xpEarned: bonusXp,
+              coinsEarned: bonusCoins,
+              timestamp: nowIso,
+            },
+            ...prev.recentActivity,
+          ].slice(0, 30),
+        };
+      });
+
+      if (justHitDaily30) {
+        audioEngine.playSoundEffect('celebrate');
+        pushToast(
+          '🎉 Đạt mục tiêu Nghe 30 phút hôm nay!',
+          'Thưởng nóng +150 XP & +60 Coins!',
+          'emerald'
+        );
+      }
+    },
+    [pushToast]
+  );
+
+  const completeAudioHubItem = useCallback(
+    (params: {
+      itemId: string;
+      title: string;
+      category: AudioHubCategory;
+      xpReward: number;
+      coinReward: number;
+    }) => {
+      let newlyCompleted = false;
+      setState((prev) => {
+        const hub = prev.audioHub ?? createDefaultAudioHub();
+        const alreadyDone = hub.completedItemIds.includes(params.itemId);
+        const xpGain = alreadyDone ? 10 : params.xpReward;
+        const coinGain = alreadyDone ? 0 : params.coinReward;
+        if (!alreadyDone) newlyCompleted = true;
+
+        const nextTotalXp = prev.profile.totalXp + xpGain;
+        const nextLevel = getLevelInfo(nextTotalXp).level;
+        const nextHub: AudioHubState = {
+          ...hub,
+          completedItemIds: alreadyDone
+            ? hub.completedItemIds
+            : [...hub.completedItemIds, params.itemId],
+          lastPlayedItemId: params.itemId,
+        };
+
+        return {
+          ...prev,
+          audioHub: nextHub,
+          profile: {
+            ...prev.profile,
+            totalXp: nextTotalXp,
+            weeklyXp: prev.profile.weeklyXp + xpGain,
+            monthlyXp: prev.profile.monthlyXp + xpGain,
+            level: nextLevel,
+            coins: prev.profile.coins + coinGain,
+          },
+          recentActivity: [
+            {
+              id: `act-audio-${Date.now()}`,
+              type: 'audio-hub' as const,
+              title: `Hoàn thành: ${params.title}`,
+              subtitle: params.category === 'story' ? 'Short Story' : params.category === 'song' ? 'English Song' : 'Podcast',
+              xpEarned: xpGain,
+              coinsEarned: coinGain,
+              timestamp: new Date().toISOString(),
+            },
+            ...prev.recentActivity,
+          ].slice(0, 30),
+        };
+      });
+
+      audioEngine.playSoundEffect(newlyCompleted ? 'celebrate' : 'coin');
+      pushToast(
+        newlyCompleted ? 'Hoàn thành bài nghe!' : 'Đã nghe ôn lại!',
+        newlyCompleted
+          ? `${params.title} (+${params.xpReward} XP · +${params.coinReward} Coins)`
+          : `${params.title} (+10 XP)`,
+        'emerald'
+      );
+    },
+    [pushToast]
+  );
+
+  const toggleAudioPreferredGenre = useCallback((genre: AudioHubGenre) => {
+    audioEngine.playSoundEffect('click');
+    setState((prev) => {
+      const hub = prev.audioHub ?? createDefaultAudioHub();
+      const exists = hub.preferredGenres.includes(genre);
+      const nextGenres = exists
+        ? hub.preferredGenres.filter((g) => g !== genre)
+        : [...hub.preferredGenres, genre];
+      return {
+        ...prev,
+        audioHub: { ...hub, preferredGenres: nextGenres },
+      };
+    });
+  }, []);
+
+  const toggleAudioFavorite = useCallback((itemId: string) => {
+    audioEngine.playSoundEffect('coin');
+    setState((prev) => {
+      const hub = prev.audioHub ?? createDefaultAudioHub();
+      const exists = hub.favoriteItemIds.includes(itemId);
+      const nextFavs = exists
+        ? hub.favoriteItemIds.filter((id) => id !== itemId)
+        : [...hub.favoriteItemIds, itemId];
+      return {
+        ...prev,
+        audioHub: { ...hub, favoriteItemIds: nextFavs },
+      };
+    });
   }, []);
 
   const resetDemoProgress = useCallback(() => {
@@ -1362,6 +1594,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       resetDemoProgress,
       getQuestCurrent,
       getAchievementProgress,
+      recordAudioListeningSeconds,
+      completeAudioHubItem,
+      toggleAudioPreferredGenre,
+      toggleAudioFavorite,
     }),
     [
       state,
@@ -1393,6 +1629,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       resetDemoProgress,
       getQuestCurrent,
       getAchievementProgress,
+      recordAudioListeningSeconds,
+      completeAudioHubItem,
+      toggleAudioPreferredGenre,
+      toggleAudioFavorite,
     ]
   );
 

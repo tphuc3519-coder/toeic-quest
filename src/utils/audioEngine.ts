@@ -1,19 +1,42 @@
 import { AudioLine } from '../types';
 
 /**
- * Real Browser Audio Engine using Web Speech API (SpeechSynthesis) + Web Audio API chimes.
- * Generates genuine spoken TOEIC Listening audio (multi-speaker conversations, talks,
- * question-responses, photograph options, and vocabulary pronunciation) with accurate
- * progress tracking, pause/resume/stop, and playback speed control.
+ * Real Browser Audio Engine using Web Speech API (SpeechSynthesis) + Web Audio API.
+ * Powers TOEIC Listening audio, Audio Hub (Stories, Songs, Podcasts), and playful,
+ * vibrant synthesized UI/game sound effects with persistent mute control.
  */
+
+export interface PlayableScriptLine {
+  speaker: string;
+  text: string;
+  voiceRole?: AudioLine['voiceRole'];
+}
 
 export interface AudioPlaybackCallbacks {
   onStart?: () => void;
-  onLineChange?: (lineIndex: number, totalLines: number, line: AudioLine) => void;
+  onLineChange?: (
+    lineIndex: number,
+    totalLines: number,
+    line: PlayableScriptLine
+  ) => void;
   onProgress?: (percent: number) => void;
   onEnd?: () => void;
   onError?: (reason: string) => void;
 }
+
+export type SoundEffectType =
+  | 'correct'
+  | 'wrong'
+  | 'levelup'
+  | 'boss-hit'
+  | 'click'
+  | 'coin'
+  | 'combo'
+  | 'spooky'
+  | 'celebrate'
+  | 'music-chord';
+
+const SFX_STORAGE_KEY = 'toeic-quest-sfx-enabled';
 
 class ToeicAudioEngine {
   private isPlaying = false;
@@ -21,15 +44,41 @@ class ToeicAudioEngine {
   private activeSessionId = 0;
   private progressTimer: number | null = null;
   private audioCtx: AudioContext | null = null;
+  private sfxEnabled: boolean = (() => {
+    try {
+      const saved = localStorage.getItem(SFX_STORAGE_KEY);
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  })();
 
   public isSupported(): boolean {
     return typeof window !== 'undefined' && 'speechSynthesis' in window;
   }
 
+  public isSfxEnabled(): boolean {
+    return this.sfxEnabled;
+  }
+
+  public setSfxEnabled(enabled: boolean): void {
+    this.sfxEnabled = enabled;
+    try {
+      localStorage.setItem(SFX_STORAGE_KEY, String(enabled));
+    } catch {
+      // ignore
+    }
+    if (enabled) {
+      this.playSoundEffect('click');
+    }
+  }
+
   private getAudioContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
     if (!this.audioCtx) {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (Ctx) {
         this.audioCtx = new Ctx();
       }
@@ -38,9 +87,10 @@ class ToeicAudioEngine {
   }
 
   /**
-   * Subtle synthesized feedback tones (correct, wrong, level-up, click).
+   * Playful, crisp synthesized Web Audio sound effects.
    */
-  public playSoundEffect(type: 'correct' | 'wrong' | 'levelup' | 'boss-hit'): void {
+  public playSoundEffect(type: SoundEffectType, comboStep = 0): void {
+    if (!this.sfxEnabled) return;
     try {
       const ctx = this.getAudioContext();
       if (!ctx) return;
@@ -48,33 +98,86 @@ class ToeicAudioEngine {
         void ctx.resume();
       }
       const now = ctx.currentTime;
-      const playTone = (freq: number, start: number, duration: number, gainVal: number, oscType: OscillatorType = 'sine') => {
+
+      const playTone = (
+        freq: number,
+        start: number,
+        duration: number,
+        gainVal: number,
+        oscType: OscillatorType = 'sine',
+        endFreq?: number
+      ) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = oscType;
         osc.frequency.setValueAtTime(freq, now + start);
-        gain.gain.setValueAtTime(gainVal, now + start);
+        if (endFreq) {
+          osc.frequency.exponentialRampToValueAtTime(endFreq, now + start + duration);
+        }
+        gain.gain.setValueAtTime(0.001, now + start);
+        gain.gain.linearRampToValueAtTime(gainVal, now + start + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.001, now + start + duration);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now + start);
-        osc.stop(now + start + duration);
+        osc.stop(now + start + duration + 0.02);
       };
 
-      if (type === 'correct') {
-        playTone(523.25, 0, 0.11, 0.08);
-        playTone(659.25, 0.08, 0.16, 0.08);
-      } else if (type === 'wrong') {
-        playTone(260, 0, 0.14, 0.08, 'triangle');
-        playTone(210, 0.1, 0.18, 0.08, 'triangle');
-      } else if (type === 'boss-hit') {
-        playTone(340, 0, 0.09, 0.1, 'sawtooth');
-        playTone(680, 0.06, 0.14, 0.08, 'triangle');
-      } else if (type === 'levelup') {
-        playTone(523.25, 0, 0.12, 0.08);
-        playTone(659.25, 0.1, 0.12, 0.08);
-        playTone(783.99, 0.2, 0.12, 0.08);
-        playTone(1046.5, 0.3, 0.28, 0.09);
+      switch (type) {
+        case 'click':
+          // Crisp bubbly pop
+          playTone(520, 0, 0.06, 0.045, 'sine', 740);
+          break;
+        case 'coin':
+          // Classic bright 2-note coin clink (B5 -> E6)
+          playTone(987.77, 0, 0.08, 0.07, 'triangle');
+          playTone(1318.51, 0.065, 0.22, 0.075, 'triangle');
+          break;
+        case 'correct':
+          // Cheerful bright marimba triad (C5 -> E5 -> G5)
+          playTone(523.25, 0, 0.1, 0.075, 'triangle');
+          playTone(659.25, 0.07, 0.11, 0.08, 'triangle');
+          playTone(783.99, 0.14, 0.18, 0.08, 'sine');
+          break;
+        case 'combo': {
+          // Escalating musical pentatonic chime
+          const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+          const base = scale[Math.min(comboStep, scale.length - 1)];
+          playTone(base, 0, 0.11, 0.08, 'triangle');
+          playTone(base * 1.25, 0.07, 0.18, 0.08, 'sine');
+          break;
+        }
+        case 'wrong':
+          // Playful soft cartoon "boing-womp"
+          playTone(310, 0, 0.14, 0.07, 'triangle', 220);
+          playTone(215, 0.11, 0.2, 0.07, 'sawtooth', 155);
+          break;
+        case 'boss-hit':
+          playTone(380, 0, 0.09, 0.095, 'sawtooth', 180);
+          playTone(740, 0.05, 0.15, 0.08, 'triangle', 920);
+          break;
+        case 'spooky':
+          // Fun playful eerie mystery shimmer for Horror/Mystery stories
+          playTone(466.16, 0, 0.35, 0.055, 'sine', 440);
+          playTone(311.13, 0.12, 0.45, 0.055, 'triangle', 293.66);
+          playTone(622.25, 0.24, 0.4, 0.04, 'sine', 587.33);
+          break;
+        case 'music-chord':
+          // Warm acoustic-synth chord arpeggio for Song Lounge
+          playTone(261.63, 0, 0.35, 0.055, 'triangle');
+          playTone(329.63, 0.08, 0.35, 0.055, 'triangle');
+          playTone(392.0, 0.16, 0.38, 0.06, 'sine');
+          playTone(523.25, 0.24, 0.45, 0.06, 'sine');
+          break;
+        case 'celebrate':
+        case 'levelup':
+          // Joyful 5-note victory fanfare!
+          playTone(523.25, 0, 0.11, 0.08, 'triangle');
+          playTone(659.25, 0.09, 0.11, 0.08, 'triangle');
+          playTone(783.99, 0.18, 0.11, 0.085, 'triangle');
+          playTone(1046.5, 0.27, 0.14, 0.09, 'sine');
+          playTone(1318.51, 0.39, 0.32, 0.09, 'sine');
+          break;
       }
     } catch {
       // Ignore audio context autoplay errors
@@ -114,7 +217,7 @@ class ToeicAudioEngine {
   }
 
   public playScript(
-    lines: AudioLine[],
+    lines: PlayableScriptLine[],
     rate = 1.0,
     callbacks: AudioPlaybackCallbacks = {}
   ): void {
@@ -169,7 +272,7 @@ class ToeicAudioEngine {
         this.clearProgressTimer();
         completedChars += line.text.length;
         callbacks.onProgress?.(Math.min(100, Math.round((completedChars / totalChars) * 100)));
-        window.setTimeout(() => speakIndex(idx + 1), 260);
+        window.setTimeout(() => speakIndex(idx + 1), 240);
       };
 
       utter.onerror = (ev) => {
