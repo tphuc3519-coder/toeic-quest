@@ -27,12 +27,25 @@ import {
   QUESTION_PATTERNS_40,
   WORD_FAMILIES_88,
 } from '../../data/grammar/referenceLibrary';
+import {
+  ARTICLES_MASTER_GUIDE,
+  PHRASAL_GROUPS,
+  PHRASAL_VERBS_ENCYCLOPEDIA,
+  PhrasalGroupId,
+  RELATIVE_CLAUSE_RULES,
+  SVA_TABLES,
+  DUAL_MEANING_NOUNS_17,
+} from '../../data/grammar/referenceLibraryBatch2';
 import { PDF_DRILL_DECKS, PdfDrillDeck } from '../../data/grammar/pdfExerciseBank';
 import { useAppState } from '../../context/AppStateContext';
 import { audioEngine } from '../../utils/audioEngine';
 
 type RefSubTab =
   | 'drills'
+  | 'phrasal-4'
+  | 'relative'
+  | 'sva'
+  | 'articles'
   | 'irregular'
   | 'prepositions'
   | 'word-families'
@@ -46,6 +59,8 @@ export const ReferenceLibraryView: React.FC = () => {
   // Search & filter states
   const [irrGroup, setIrrGroup] = useState<IrregularGroupId | 'all'>('all');
   const [irrSearch, setIrrSearch] = useState('');
+  const [pvGroup, setPvGroup] = useState<PhrasalGroupId | 'all'>('all');
+  const [pvSearch, setPvSearch] = useState('');
   const [wfSearch, setWfSearch] = useState('');
   const [prepType, setPrepType] = useState<'all' | 'verb' | 'adjective' | 'noun'>('all');
   const [prepFilter, setPrepFilter] = useState<string>('ALL');
@@ -71,6 +86,19 @@ export const ReferenceLibraryView: React.FC = () => {
       );
     });
   }, [irrGroup, irrSearch]);
+
+  const filteredPhrasal = useMemo(() => {
+    const q = pvSearch.trim().toLowerCase();
+    return PHRASAL_VERBS_ENCYCLOPEDIA.filter((item) => {
+      if (pvGroup !== 'all' && item.group !== pvGroup) return false;
+      if (!q) return true;
+      return (
+        item.phrase.toLowerCase().includes(q) ||
+        item.meaningVi.toLowerCase().includes(q) ||
+        (item.synonyms?.toLowerCase().includes(q) ?? false)
+      );
+    });
+  }, [pvGroup, pvSearch]);
 
   const filteredWordFamilies = useMemo(() => {
     const q = wfSearch.trim().toLowerCase();
@@ -247,11 +275,15 @@ export const ReferenceLibraryView: React.FC = () => {
       <div className="flex flex-wrap gap-2">
         {(
           [
-            { id: 'drills', label: 'Bộ Đề PDF (50 câu)', icon: ListChecks },
+            { id: 'drills', label: `Bộ Đề PDF (${PDF_DRILL_DECKS.reduce((s, d) => s + d.questions.length, 0)} câu)`, icon: ListChecks },
+            { id: 'phrasal-4', label: `Cụm Động Từ (${PHRASAL_VERBS_ENCYCLOPEDIA.length})`, icon: Sparkles },
+            { id: 'relative', label: 'Mệnh Đề Quan Hệ & Rút Gọn', icon: Link2 },
+            { id: 'sva', label: 'Hòa Hợp S-V (A–K)', icon: Table },
+            { id: 'articles', label: 'Mạo Từ A/An/The', icon: BookMarked },
             { id: 'irregular', label: '133 Bất Quy Tắc & -ed', icon: Table },
             { id: 'prepositions', label: 'V / Adj / N + Giới Từ', icon: Link2 },
-            { id: 'word-families', label: '88 Gia Đình Từ (N-Adj-V)', icon: BookMarked },
-            { id: 'conj-modals', label: 'Liên Từ & Modal Verbs', icon: Sparkles },
+            { id: 'word-families', label: '88 Gia Đình Từ', icon: BookMarked },
+            { id: 'conj-modals', label: 'Liên Từ & Modals', icon: Sparkles },
             { id: 'questions-abbr', label: '40 Mẫu Câu Hỏi & Ký Hiệu', icon: HelpCircle },
           ] as const
         ).map((t) => {
@@ -279,7 +311,7 @@ export const ReferenceLibraryView: React.FC = () => {
         <div className="space-y-4">
           <div className="rounded-xl border border-teal-500/30 bg-teal-500/5 px-4 py-3 text-xs text-teal-700 dark:text-teal-300">
             <FileText className="mr-1.5 inline h-4 w-4" />
-            <strong>Tài liệu đã tích hợp (Batch 1 — 8 PDF):</strong> Phrasal Verbs (211 câu), Nối câu (Enough/Too/So/Such/Although/Because), Cụm Giới từ (V/Adj/N + Prep), Điều kiện + Đảo ngữ + Wish, 133 Bất quy tắc, Liên từ & Modal Verbs, và 40 Mẫu đặt câu hỏi.
+            <strong>Tài liệu đã tích hợp (Batch 1 + Batch 2 — 18 PDF):</strong> Phrasal Verbs 4 Nhóm & 211 câu, Mệnh đề quan hệ + 6 dạng rút gọn A–F, Hòa hợp Chủ-Vị (Bảng A–K) & 17 danh từ 2 nghĩa, Mạo từ A/An/The toàn tập, Modal Verbs + NEED, Điều kiện + Đảo ngữ + Wish, Nối câu, Cụm Giới từ, 133 Bất quy tắc, và 40 Mẫu câu hỏi.
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -313,6 +345,222 @@ export const ReferenceLibraryView: React.FC = () => {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* 1B. PHRASAL VERBS 4 GROUPS ENCYCLOPEDIA */}
+      {subTab === 'phrasal-4' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPvGroup('all')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                  pvGroup === 'all' ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
+                }`}
+              >
+                Tất cả ({PHRASAL_VERBS_ENCYCLOPEDIA.length})
+              </button>
+              {PHRASAL_GROUPS.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setPvGroup(g.id)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                    pvGroup === g.id ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
+                  }`}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
+            <div className="relative w-64">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <input
+                type="text"
+                value={pvSearch}
+                onChange={(e) => setPvSearch(e.target.value)}
+                placeholder="Tìm cụm động từ (VD: take off, hủy)..."
+                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-8 pr-3 text-xs outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-900"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {filteredPhrasal.map((pv, idx) => (
+              <div key={idx} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/75">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-sm font-extrabold text-indigo-600 dark:text-indigo-400">
+                    {pv.phrase}
+                  </span>
+                  <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] uppercase text-slate-500 dark:bg-slate-800">
+                    {pv.group}
+                  </span>
+                </div>
+                <div className="mt-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100">
+                  {pv.meaningVi}
+                </div>
+                {pv.synonyms && (
+                  <div className="mt-1 font-mono text-[11px] text-teal-600 dark:text-teal-400">
+                    {pv.synonyms}
+                  </div>
+                )}
+                {pv.example && (
+                  <p className="mt-1.5 text-[11px] italic text-slate-500 dark:text-slate-400">
+                    “{pv.example}”
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 1C. RELATIVE CLAUSES & 6 REDUCTIONS */}
+      {subTab === 'relative' && (
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/75">
+              <h3 className="text-sm font-bold text-indigo-600 dark:text-indigo-400">
+                I. 7 Trường Hợp Bắt Buộc Dùng “THAT”
+              </h3>
+              <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                {RELATIVE_CLAUSE_RULES.mustUseThat.map((r, i) => (
+                  <li key={i}>{r}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/75">
+              <h3 className="text-sm font-bold text-teal-600 dark:text-teal-400">
+                II. 6 Trường Hợp Bắt Buộc Dùng Dấu Phẩy (Không dùng THAT / Không lược bỏ)
+              </h3>
+              <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                {RELATIVE_CLAUSE_RULES.mustUseComma.map((r, i) => (
+                  <li key={i}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-amber-500/30 bg-white p-5 dark:bg-slate-900/75">
+            <h3 className="text-sm font-bold text-amber-600 dark:text-amber-400">
+              Mẹo Khoanh Trắc Nghiệm & Bẫy Đại Học / TOEIC
+            </h3>
+            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+              {RELATIVE_CLAUSE_RULES.examTraps.map((t, i) => (
+                <li key={i} className="flex gap-2">
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                  <span>{t}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/75">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              6 Dạng Rút Gọn Mệnh Đề Quan Hệ (A → F)
+            </h3>
+            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+              {RELATIVE_CLAUSE_RULES.reductionsAF.map((item) => (
+                <div key={item.code} className="rounded-xl bg-slate-50 p-3.5 text-xs dark:bg-slate-950/60">
+                  <div className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                    Dạng {item.code}: {item.rule}
+                  </div>
+                  <div className="mt-1.5 text-slate-700 dark:text-slate-300">{item.result}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 1D. SUBJECT-VERB AGREEMENT (TABLES A-K) & 17 DUAL-MEANING NOUNS */}
+      {subTab === 'sva' && (
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {SVA_TABLES.map((t) => (
+              <div key={t.code} className="rounded-2xl border border-slate-200 bg-white p-4 text-xs dark:border-slate-800 dark:bg-slate-900/75">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-indigo-600 px-2 py-0.5 font-mono text-[11px] font-bold text-white">
+                    Bảng {t.code}
+                  </span>
+                  <span className="font-bold text-slate-900 dark:text-white">{t.title}</span>
+                </div>
+                <p className="mt-2 leading-relaxed text-slate-700 dark:text-slate-300">{t.items}</p>
+                <p className="mt-1.5 font-mono text-[11px] text-teal-600 dark:text-teal-400">
+                  VD: {t.example}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/75">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Các Cặp Danh Từ Thay Đổi Nghĩa Khi Đếm Được vs Không Đếm Được
+            </h3>
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {DUAL_MEANING_NOUNS_17.map((n, i) => (
+                <div key={i} className="rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-950/60">
+                  <div className="font-semibold text-slate-700 dark:text-slate-200">{n.uncountable}</div>
+                  <div className="mt-1 font-mono text-indigo-600 dark:text-indigo-400">≠ {n.countable}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 1E. ARTICLES A / AN / THE MASTER GUIDE */}
+      {subTab === 'articles' && (
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {ARTICLES_MASTER_GUIDE.aVsAnExceptions.map((ex, i) => (
+              <div key={i} className="rounded-2xl border border-amber-500/30 bg-white p-5 text-xs dark:bg-slate-900/75">
+                <div className="font-bold text-amber-600 dark:text-amber-400">{ex.group}</div>
+                <div className="mt-2 font-mono leading-relaxed text-slate-800 dark:text-slate-200">{ex.examples}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="rounded-2xl border border-emerald-500/30 bg-white p-5 text-xs dark:bg-slate-900/75">
+              <h3 className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                Địa Danh & Tổ Chức BẮT BUỘC Dùng “THE”
+              </h3>
+              <ul className="mt-3 space-y-2 leading-relaxed text-slate-700 dark:text-slate-300">
+                {ARTICLES_MASTER_GUIDE.geographyWithThe.map((r, i) => (
+                  <li key={i}>• {r}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-rose-500/30 bg-white p-5 text-xs dark:bg-slate-900/75">
+              <h3 className="text-sm font-bold text-rose-600 dark:text-rose-400">
+                Địa Danh & Danh Từ KHÔNG Dùng “THE”
+              </h3>
+              <ul className="mt-3 space-y-2 leading-relaxed text-slate-700 dark:text-slate-300">
+                {ARTICLES_MASTER_GUIDE.geographyNoThe.map((r, i) => (
+                  <li key={i}>• {r}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/75">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Phân Biệt Sắc Thái Có “THE” vs Không Có “THE”
+            </h3>
+            <div className="mt-3 space-y-2 text-xs">
+              {ARTICLES_MASTER_GUIDE.nuancePairs.map((pair, i) => (
+                <div key={i} className="grid grid-cols-1 gap-2 rounded-xl bg-slate-50 p-3 md:grid-cols-2 dark:bg-slate-950/60">
+                  <div className="font-mono text-indigo-600 dark:text-indigo-300">✓ {pair.withThe}</div>
+                  <div className="font-mono text-teal-600 dark:text-teal-400">≠ {pair.withoutThe}</div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}

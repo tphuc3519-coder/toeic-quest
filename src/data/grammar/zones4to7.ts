@@ -21,8 +21,10 @@ export const GRAMMAR_ZONES_4_TO_7: GrammarZone[] = [
         titleVi: 'Cách Dùng A, An, The & Mạo Từ Rỗng',
         summaryVi: 'Phân biệt danh từ xác định và chưa xác định, so sánh nhất, số thứ tự và cụm cố định.',
         explanationVi: [
-          'Dùng "the" trước vật duy nhất, đối tượng đã nhắc trước đó, so sánh nhất (the highest rate), số thứ tự (the first floor), và cụm "the + N + of + N".',
-          'KHÔNG dùng mạo từ (zero article) trước danh từ số nhiều nói chung (Managers value punctuality) hoặc tên phương tiện đi với "by" (by train, by air).',
+          'Dùng "the" trước vật duy nhất, đối tượng đã nhắc trước đó, so sánh nhất (the highest rate), số thứ tự (the first floor), cụm "the + N + of + N", quốc gia có State/Kingdom/Republic/số nhiều (the USA, the UK, the Philippines), sông/biển/dãy núi/nhạc cụ.',
+          'Ngoại lệ a/an: "a university / uniform / European / one-way street" (âm phụ âm) vs "an hour / honest man / MBA / MP3 / X-ray" (âm nguyên âm).',
+          'KHÔNG dùng mạo từ trước danh từ số nhiều/không đếm được nói chung, bữa ăn, môn học, thể thao, phương tiện đi với "by" (by train, by air), đường phố, công viên, hãng bay/công ty.',
+          'Phân biệt sắc thái: "go to hospital" (khám bệnh) ≠ "go to the hospital" (thăm bệnh); "last month" (tháng trước) ≠ "the last month" (30 ngày vừa qua); "in office" (đương chức) ≠ "in the office" (ở văn phòng).',
         ],
         formulas: [
           { label: 'Cấu trúc The ... of', formula: 'THE + Noun + of + Noun (the quality of the materials)' },
@@ -461,8 +463,9 @@ export const GRAMMAR_ZONES_4_TO_7: GrammarZone[] = [
         summaryVi: 'Cách chọn who/whom/whose/which/that/where và rút gọn mệnh đề quan hệ dạng V-ing / V3-ed.',
         explanationVi: [
           'WHO (+ V) cho người; WHOM (+ S+V) làm tân ngữ chỉ người; WHOSE (+ Noun) chỉ sở hữu cho cả người và vật; WHICH cho vật.',
-          'KHÔNG dùng "that" sau dấu phẩy hoặc sau giới từ (in which, for whom).',
-          'Rút gọn mệnh đề quan hệ: Chủ động -> V-ing (applicants applying for...); Bị động -> V3/ed (documents submitted after Friday).',
+          'Bắt buộc dùng THAT sau người + vật, so sánh nhất, all/only/first/last/every/nothing, câu chẻ It is...that. KHÔNG dùng THAT sau dấu phẩy hoặc sau giới từ (in which, for whom, without whom — lưu ý "without" không bao giờ đứng cuối!).',
+          'Đã có WHEN / WHERE / WHY / WHOSE thì KHÔNG dùng giới từ đi kèm (the day ON which = the day WHEN). Bỏ qua cụm xen "I believe/think" để chọn WHO (trước V) hay WHOM (trước S+V).',
+          '6 Dạng Rút Gọn (A–F): (A) the first/last/only → to V / to be PP; (B) bị động → PP; (C) chủ động → V-ing; (D) lược bỏ ĐTQH làm tân ngữ; (E) modal → (for sb) to V; (F) thay bằng giới từ with/without/in/of.',
         ],
         formulas: [
           { label: 'Sở hữu', formula: 'Noun + WHOSE + Noun + Verb' },
@@ -673,6 +676,7 @@ export const GRAMMAR_ZONES_4_TO_7: GrammarZone[] = [
           'Mức độ bắt buộc: MUST (bắt buộc chủ quan / suy đoán chắc chắn) > HAVE TO (bắt buộc từ quy định bên ngoài) > SHOULD / OUGHT TO / HAD BETTER (nên). Phủ định: MUSTN’T (cấm) ≠ DON’T HAVE TO / NEEDN’T (không cần thiết).',
           'Mạch văn quá khứ: must have + PP (ắt hẳn đã) >< can’t/couldn’t have + PP (chắc chắn đã không); should have + PP (nhẽ ra đã nên làm); needn’t have + PP (không cần nhưng ĐÃ làm) ≠ didn’t need to (không cần và ĐÃ KHÔNG làm).',
           'Suy đoán hành động ĐANG diễn ra ở hiện tại: S + Modal + be + V-ing (e.g., He must be studying now).',
+          'Đặc biệt với NEED: Chủ ngữ NGƯỜI → need to V / don’t need to V = needn’t V_inf; Chủ ngữ VẬT (mang nghĩa bị động) → need + V-ing = need + to be + PP (The house needs repairing = needs to be repaired; phủ định: needn’t be repaired).',
         ],
         formulas: [
           { label: 'Cơ bản & Đang diễn ra', formula: 'S + Modal + V_inf | S + Modal + be + V-ing (đang diễn ra)' },
