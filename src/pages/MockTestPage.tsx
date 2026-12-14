@@ -479,7 +479,7 @@ export const MockTestPage: React.FC<MockTestPageProps> = ({
           </div>
 
           {/* Part Quick Jump Pills */}
-          <div className="hidden items-center gap-1 xl:flex">
+          <div className="flex flex-wrap items-center gap-1">
             {([1, 2, 3, 4, 5, 6, 7] as ToeicPart[]).map((p) => {
               const startIdx = partStartIndex[p];
               if (startIdx === undefined) return null;
