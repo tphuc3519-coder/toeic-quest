@@ -121,6 +121,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Initialize & subscribe to Supabase Auth session
   useEffect(() => {
+    // Surface OAuth callback errors from URL query/hash if any occurred
+    try {
+      const searchParams = new URLSearchParams(window.location.search);
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const oauthErr =
+        searchParams.get('error_description') ||
+        hashParams.get('error_description') ||
+        searchParams.get('error') ||
+        hashParams.get('error');
+      if (oauthErr) {
+        setAuthError(`Lỗi đăng nhập Google: ${oauthErr.replace(/\+/g, ' ')}`);
+      }
+    } catch {
+      // ignore URL parsing errors
+    }
+
     if (!supabase) {
       setAuthLoading(false);
       return;
