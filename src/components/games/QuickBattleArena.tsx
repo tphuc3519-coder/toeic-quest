@@ -117,7 +117,7 @@ function buildBattleDeck(mode: QuickBattleMode): BattleQuestion[] {
 }
 
 export const QuickBattleArena: React.FC = () => {
-  const { state, recordMiniGameResult } = useAppState();
+  const { state, recordMiniGameResult, logFeatureActivity } = useAppState();
   const [activeMode, setActiveMode] = useState<QuickBattleMode | null>(null);
   const [deck, setDeck] = useState<BattleQuestion[]>([]);
   const [qIndex, setQIndex] = useState(0);
@@ -196,6 +196,11 @@ export const QuickBattleArena: React.FC = () => {
     setFeedback(null);
     setFinished(false);
     qStartRef.current = Date.now();
+    logFeatureActivity({
+      type: 'mini-game',
+      title: `Chơi Quick Battle: ${spec.title}`,
+      subtitle: 'Đã vào trận',
+    });
   };
 
   const handleAnswer = (optIdx: number) => {

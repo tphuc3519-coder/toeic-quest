@@ -702,7 +702,13 @@ export const AdminDashboardPage: React.FC = () => {
                           : 'Chưa nghe nhạc'}
                     </div>
                     <div className="mt-0.5 font-mono text-[10px]">
-                      ♪ {l.audioSongsTodayCount}/{l.audioSongTarget} bài · 🎧 {l.audioTodayMinutes}/30p
+                      ♪ {l.audioSongsTodayCount}/{l.audioSongTarget} bài · 🎧{' '}
+                      {l.audioTodayMinutes > 0
+                        ? `${l.audioTodayMinutes}p`
+                        : l.audioTodaySeconds > 0
+                          ? `${l.audioTodaySeconds}s`
+                          : '0p'}
+                      /30p
                     </div>
                   </div>
 

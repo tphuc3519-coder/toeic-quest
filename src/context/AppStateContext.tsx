@@ -257,6 +257,12 @@ export interface AppStateContextValue {
     bossDefeatedId?: string;
     isQuickBattle?: boolean;
     isDailyChallenge?: boolean;
+    alreadyCountedAnswers?: boolean;
+  }) => void;
+  logFeatureActivity: (params: {
+    type: RecentActivityItem['type'];
+    title: string;
+    subtitle?: string;
   }) => void;
   claimQuestReward: (questId: string) => void;
   buyShopItem: (itemId: string) => { ok: boolean; message: string };
@@ -273,6 +279,10 @@ export interface AppStateContextValue {
     category: AudioHubCategory;
     genre: AudioHubGenre;
     seconds: number;
+    videoId?: string;
+    channel?: string;
+    duration?: string;
+    thumbnail?: string;
   }) => void;
   completeAudioHubItem: (params: {
     itemId: string;
@@ -1098,6 +1108,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       bossDefeatedId?: string;
       isQuickBattle?: boolean;
       isDailyChallenge?: boolean;
+      alreadyCountedAnswers?: boolean;
     }) => {
       const today = getLocalDateKey();
       const accuracy = params.total > 0 ? Math.round((params.correct / params.total) * 100) : 0;
@@ -1119,6 +1130,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
         const isNewDailyChallenge =
           params.isDailyChallenge && prev.stats.lastDailyChallengeDate !== today;
+        const addQ = params.alreadyCountedAnswers ? 0 : Math.max(0, params.total);
+        const addCorrect = params.alreadyCountedAnswers ? 0 : Math.max(0, params.correct);
 
         const draft: AppState = {
           ...prev,
@@ -1132,10 +1145,14 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             [today]: {
               ...todayLog,
               gamesPlayed: todayLog.gamesPlayed + 1,
+              questionsAnswered: todayLog.questionsAnswered + addQ,
+              correctAnswers: todayLog.correctAnswers + addCorrect,
             },
           },
           stats: {
             ...prev.stats,
+            totalQuestionsAnswered: prev.stats.totalQuestionsAnswered + addQ,
+            totalCorrectAnswers: prev.stats.totalCorrectAnswers + addCorrect,
             miniGamesPlayed: prev.stats.miniGamesPlayed + 1,
             quickBattlesCompleted: prev.stats.quickBattlesCompleted + (params.isQuickBattle ? 1 : 0),
             dailyChallengesCompleted: prev.stats.dailyChallengesCompleted + (isNewDailyChallenge ? 1 : 0),
@@ -1385,6 +1402,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       category: AudioHubCategory;
       genre: AudioHubGenre;
       seconds: number;
+      videoId?: string;
+      channel?: string;
+      duration?: string;
+      thumbnail?: string;
     }) => {
       if (params.seconds <= 0) return;
       const today = getLocalDateKey();
@@ -1421,6 +1442,20 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           });
         }
 
+        // Persist custom searched song immediately so Admin & user playlist see it right away
+        let nextSaved = hub.savedCustomSongs ?? [];
+        if (params.videoId) {
+          const entry: SavedCustomSong = {
+            videoId: params.videoId,
+            title: params.title,
+            channel: params.channel ?? 'YouTube Music',
+            duration: params.duration,
+            thumbnail: params.thumbnail,
+            playedAt: nowIso,
+          };
+          nextSaved = [entry, ...nextSaved.filter((s) => s.videoId !== params.videoId)].slice(0, 16);
+        }
+
         const nextHub: AudioHubState = {
           ...hub,
           dailySecondsByDate: { ...hub.dailySecondsByDate, [today]: nextTodaySec },
@@ -1429,6 +1464,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           dailyGoalRewardedDates: hitNow
             ? [...hub.dailyGoalRewardedDates, today]
             : hub.dailyGoalRewardedDates,
+          savedCustomSongs: nextSaved,
           recentHistory: nextHistory.slice(0, 25),
         };
 
@@ -1694,6 +1730,28 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [pushToast]
   );
 
+  const logFeatureActivity = useCallback(
+    (params: { type: RecentActivityItem['type']; title: string; subtitle?: string }) => {
+      const nowIso = new Date().toISOString();
+      setState((prev) => ({
+        ...prev,
+        recentActivity: [
+          {
+            id: `act-live-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            type: params.type,
+            title: params.title,
+            subtitle: params.subtitle ?? '',
+            xpEarned: 0,
+            coinsEarned: 0,
+            timestamp: nowIso,
+          },
+          ...prev.recentActivity,
+        ].slice(0, 30),
+      }));
+    },
+    []
+  );
+
   const setAudioNowPlaying = useCallback((title: string | null, isPlaying: boolean) => {
     setState((prev) => {
       const hub = prev.audioHub ?? createDefaultAudioHub();
@@ -1755,6 +1813,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       toggleAudioFavorite,
       recordDailySongPlayed,
       setAudioNowPlaying,
+      logFeatureActivity,
     }),
     [
       state,
@@ -1792,6 +1851,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       toggleAudioFavorite,
       recordDailySongPlayed,
       setAudioNowPlaying,
+      logFeatureActivity,
     ]
   );
 

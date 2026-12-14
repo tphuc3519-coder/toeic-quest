@@ -185,12 +185,15 @@ export async function checkLearnerAccountActive(userId: string): Promise<boolean
 /**
  * Synchronizes user profile, statistics, and leaderboard entry to Supabase when signed in.
  */
-export async function syncStateToCloud(state: AppState): Promise<CloudSyncResult> {
+export async function syncStateToCloud(
+  state: AppState,
+  knownUser?: User | null
+): Promise<CloudSyncResult> {
   if (!supabase) {
     return { ok: false, message: 'Local Preview Mode — saved to browser storage.' };
   }
   try {
-    const user = await getCurrentSupabaseUser();
+    const user = knownUser ?? (await getCurrentSupabaseSession())?.user ?? (await getCurrentSupabaseUser());
     if (!user) {
       return { ok: false, message: 'Sign in with Google to sync your progress to cloud.' };
     }
@@ -251,6 +254,7 @@ export async function syncStateToCloud(state: AppState): Promise<CloudSyncResult
     });
 
     if (profileErr) {
+      console.warn('[TOEIC QUEST] Cloud sync failed:', profileErr.message);
       return { ok: false, message: `Cloud sync failed: ${profileErr.message}` };
     }
 

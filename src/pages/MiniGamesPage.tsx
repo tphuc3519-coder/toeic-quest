@@ -100,7 +100,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
   initialZoneId,
   initialSubTab,
 }) => {
-  const { state, recordMiniGameResult, recordAnswer } = useAppState();
+  const { state, recordMiniGameResult, recordAnswer, logFeatureActivity } = useAppState();
   const [hubTab, setHubTab] = useState<'grammar-games' | 'quick-battle'>(
     initialSubTab === 'quick-battle' ? 'quick-battle' : 'grammar-games'
   );
@@ -129,9 +129,26 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
 
   const exitGame = () => setActiveGame(null);
 
+  const launchGame = (id: MiniGameMode) => {
+    const meta = GAME_CARDS.find((g) => g.id === id);
+    setActiveGame(id);
+    logFeatureActivity({
+      type: 'mini-game',
+      title: `Chơi Mini Game: ${meta?.title ?? id}`,
+      subtitle: 'Đã vào trận',
+    });
+  };
+
   // Active Game Views
   if (activeGame === 'word-rush') {
-    return <WordRushGame questions={filteredQuestions} onExit={exitGame} onFinish={recordMiniGameResult} onAnswer={recordAnswer} />;
+    return (
+      <WordRushGame
+        questions={filteredQuestions}
+        onExit={exitGame}
+        onFinish={(res) => recordMiniGameResult({ ...res, alreadyCountedAnswers: true })}
+        onAnswer={recordAnswer}
+      />
+    );
   }
   if (activeGame === 'sentence-builder') {
     return <SentenceBuilderGame onExit={exitGame} onFinish={recordMiniGameResult} />;
@@ -140,7 +157,14 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
     return <GrammarHunterGame onExit={exitGame} onFinish={recordMiniGameResult} />;
   }
   if (activeGame === 'fill-the-gap') {
-    return <FillTheGapGame questions={filteredQuestions} onExit={exitGame} onFinish={recordMiniGameResult} onAnswer={recordAnswer} />;
+    return (
+      <FillTheGapGame
+        questions={filteredQuestions}
+        onExit={exitGame}
+        onFinish={(res) => recordMiniGameResult({ ...res, alreadyCountedAnswers: true })}
+        onAnswer={recordAnswer}
+      />
+    );
   }
   if (activeGame === 'true-or-false') {
     return <TrueFalseGame onExit={exitGame} onFinish={recordMiniGameResult} />;
@@ -254,7 +278,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
                     </div>
                     <button
                       type="button"
-                      onClick={() => setActiveGame(g.id)}
+                      onClick={() => launchGame(g.id)}
                       className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500"
                     >
                       <Play className="h-3.5 w-3.5 fill-current" /> Play Now

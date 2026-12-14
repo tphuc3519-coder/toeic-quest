@@ -136,7 +136,7 @@ export const AudioHubPage: React.FC = () => {
   const [searchResults, setSearchResults] = useState<YouTubeSearchResult[]>([]);
   const [customSong, setCustomSong] = useState<YouTubeSearchResult | null>(null);
   const [youtubeAutoplay, setYoutubeAutoplay] = useState(false);
-  const [youtubeTracking, setYoutubeTracking] = useState(false);
+  const [youtubeTracking, setYoutubeTracking] = useState(() => Boolean(activeItem.youtubeVideoId));
   const [songSessionSec, setSongSessionSec] = useState(0);
   const [directPreview, setDirectPreview] = useState<DirectAudioPreview | null>(null);
 
@@ -243,6 +243,10 @@ export const AudioHubPage: React.FC = () => {
         category: custom ? 'song' : curr.category,
         genre: custom ? 'music' : curr.genre,
         seconds: 5,
+        videoId: custom?.videoId ?? curr.youtubeVideoId,
+        channel: custom?.channel ?? curr.artistOrHost,
+        duration: custom?.duration,
+        thumbnail: custom?.thumbnail,
       });
 
       if (custom || curr.category === 'song') {
@@ -259,10 +263,10 @@ export const AudioHubPage: React.FC = () => {
     recordAudioListeningSeconds,
   ]);
 
-  // Separate effect for auto-counting the 5-songs/day goal once 20s of listening is reached
+  // Separate effect for auto-counting the 5-songs/day goal once 10s of listening is reached
   // (keeps state updates cleanly outside of setState updaters)
   useEffect(() => {
-    if (songSessionSec < 20) return;
+    if (songSessionSec < 10) return;
     const curr = activeItemRef.current;
     const custom = customSongRef.current;
     if (!custom && curr.category !== 'song') return;
@@ -308,6 +312,20 @@ export const AudioHubPage: React.FC = () => {
     setYoutubeTracking(Boolean(item.youtubeVideoId));
     setActiveItem(item);
 
+    // Record immediately when learner opens a built-in song so Admin sees it right away
+    if (item.youtubeVideoId) {
+      recordAudioListeningSeconds({
+        itemId: item.id,
+        title: item.title,
+        category: item.category,
+        genre: item.genre,
+        seconds: 5,
+        videoId: item.youtubeVideoId,
+        channel: item.artistOrHost,
+      });
+      setSongSessionSec(5);
+    }
+
     if (item.genre === 'horror' || item.genre === 'mystery') {
       audioEngine.playSoundEffect('spooky');
     } else if (item.category === 'song') {
@@ -323,11 +341,23 @@ export const AudioHubPage: React.FC = () => {
     setIsPaused(false);
     setSearchError(null);
     setCustomSong(video);
-    setSongSessionSec(0);
+    setSongSessionSec(5);
     autoCountedKeyRef.current = null;
     setYoutubeAutoplay(true);
     setYoutubeTracking(true);
     audioEngine.playSoundEffect('music-chord');
+    // Immediately record & save searched song so Admin and Playlist see it without waiting 20s
+    recordAudioListeningSeconds({
+      itemId: `yt-${video.videoId}`,
+      title: video.title,
+      category: 'song',
+      genre: 'music',
+      seconds: 5,
+      videoId: video.videoId,
+      channel: video.channel,
+      duration: video.duration,
+      thumbnail: video.thumbnail,
+    });
   };
 
   const runSongSearch = async (rawQuery: string) => {
@@ -1018,11 +1048,11 @@ export const AudioHubPage: React.FC = () => {
                           type="button"
                           onClick={handleMarkCurrentSongDone}
                           className="inline-flex items-center gap-1 rounded-lg border border-pink-500/40 bg-white px-2 py-1 font-bold text-pink-600 transition hover:bg-pink-500 hover:text-white dark:bg-slate-900 dark:text-pink-300"
-                          title="Tự động tính sau 20 giây nghe, hoặc bấm để ghi nhận ngay"
+                          title="Tự động tính sau 10 giây nghe, hoặc bấm để ghi nhận ngay"
                         >
                           <Music className="h-3 w-3" />
-                          {youtubeTracking && songSessionSec > 0 && songSessionSec < 20
-                            ? `Tự tính sau ${20 - songSessionSec}s`
+                          {youtubeTracking && songSessionSec > 0 && songSessionSec < 10
+                            ? `Tự tính sau ${10 - songSessionSec}s`
                             : 'Tính bài (+1/5)'}
                         </button>
                       ))}

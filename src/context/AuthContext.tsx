@@ -107,7 +107,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Immediately push initial record so Admin sees the learner right away
       setTimeout(async () => {
         setCloudSyncStatus('syncing');
-        const res = await syncStateToCloud(stateRef.current);
+        const res = await syncStateToCloud(stateRef.current, user);
         if (res.ok) {
           setCloudSyncStatus('synced');
           setLastSyncedAt(new Date().toISOString());
@@ -185,7 +185,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     lastSyncStartRef.current = Date.now();
     setCloudSyncStatus('syncing');
     try {
-      const res = await syncStateToCloud(stateRef.current);
+      const res = await syncStateToCloud(stateRef.current, authUser);
       if (res.ok) {
         setCloudSyncStatus('synced');
         setLastSyncedAt(new Date().toISOString());
@@ -196,6 +196,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       syncInFlightRef.current = false;
     }
   }, [authUser, isSuspended]);
+
+  const latestActivityId = state.recentActivity[0]?.id ?? '';
 
   useEffect(() => {
     if (!supabase || !authUser || isSuspended) return;
@@ -210,6 +212,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     authUser,
     isSuspended,
     performSilentSync,
+    latestActivityId,
     state.lastVisitedSection,
     state.profile.totalXp,
     state.profile.coins,
@@ -256,7 +259,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     };
     const handlePageHide = () => {
-      void syncStateToCloud(stateRef.current);
+      void syncStateToCloud(stateRef.current, authUser);
     };
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('pagehide', handlePageHide);
