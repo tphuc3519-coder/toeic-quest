@@ -1,6 +1,13 @@
 import { createClient, Session, SupabaseClient, User } from '@supabase/supabase-js';
-import { AppState, LeaderboardEntry } from '../types';
-import { calculateOverallEstimatedToeic } from '../utils/scoring';
+import {
+  AppState,
+  AudioHistoryEntry,
+  AudioHubGenre,
+  LeaderboardEntry,
+  NavSection,
+  SavedCustomSong,
+} from '../types';
+import { calculateOverallEstimatedToeic, getLocalDateKey } from '../utils/scoring';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -51,14 +58,41 @@ export interface AdminLearnerRecord {
   studyMinutes: number;
   questionsAnswered: number;
   accuracyPercent: number;
+  listeningAnswered: number;
   listeningAccuracy: number;
+  readingAnswered: number;
   readingAccuracy: number;
+  grammarAnswered: number;
+  grammarAccuracy: number;
   grammarMasteredCount: number;
+  grammarPracticedCount: number;
   vocabLearnedCount: number;
+  vocabMasteredCount: number;
+  vocabFavoriteCount: number;
+  vocabDifficultCount: number;
   mockTestsTaken: number;
+  miniGamesPlayed: number;
+  quickBattlesCompleted: number;
+  dailyChallengesCompleted: number;
+  bossesDefeatedCount: number;
+  questsClaimedCount: number;
+  achievementsUnlockedCount: number;
+  reviewQueuePendingCount: number;
+  // Audio Hub & Music Lounge telemetry
+  audioTodaySeconds: number;
   audioTodayMinutes: number;
   audioTotalMinutes: number;
+  audioSongsTodayCount: number;
+  audioSongTarget: number;
   audioCompletedCount: number;
+  audioPreferredGenres: AudioHubGenre[];
+  audioSavedSongs: SavedCustomSong[];
+  audioRecentHistory: AudioHistoryEntry[];
+  hasListenedAudioToday: boolean;
+  hasUsedMusicOrAudioEver: boolean;
+  // Live presence & navigation
+  lastVisitedSection: NavSection | 'unknown';
+  onlineStatus: 'online' | 'today' | 'offline';
   lastActiveAt: string;
   snapshot?: AppState | null;
 }
@@ -293,6 +327,147 @@ export async function fetchCloudLeaderboard(): Promise<LeaderboardEntry[] | null
   }));
 }
 
+export function buildAdminLearnerRecordFromSnapshot(params: {
+  userId: string;
+  email: string;
+  username: string;
+  googleAvatarUrl?: string | null;
+  avatarId?: string;
+  role?: 'admin' | 'learner';
+  isActive?: boolean;
+  level?: number;
+  totalXp?: number;
+  weeklyXp?: number;
+  coins?: number;
+  currentStreak?: number;
+  toeicTargetScore?: number;
+  estimatedToeicScore?: number;
+  lastActiveAt?: string;
+  snapshot?: AppState | null;
+}): AdminLearnerRecord {
+  const snap = params.snapshot ?? null;
+  const st = snap?.stats;
+  const todayLocal = getLocalDateKey();
+  const todayUtc = new Date().toISOString().slice(0, 10);
+
+  const answered = st?.totalQuestionsAnswered ?? 0;
+  const correct = st?.totalCorrectAnswers ?? 0;
+  const accuracy = answered > 0 ? Math.round((correct / answered) * 100) : 0;
+
+  const listeningAnswered = st?.listeningAnswered ?? 0;
+  const listeningAccuracy =
+    listeningAnswered > 0 ? Math.round(((st?.listeningCorrect ?? 0) / listeningAnswered) * 100) : 0;
+
+  const readingAnswered = st?.readingAnswered ?? 0;
+  const readingAccuracy =
+    readingAnswered > 0 ? Math.round(((st?.readingCorrect ?? 0) / readingAnswered) * 100) : 0;
+
+  const grammarAnswered = st?.grammarAnswered ?? 0;
+  const grammarAccuracy =
+    grammarAnswered > 0 ? Math.round(((st?.grammarCorrect ?? 0) / grammarAnswered) * 100) : 0;
+
+  const vocabEntries = snap?.vocabProgress ? Object.values(snap.vocabProgress) : [];
+  const vocabLearnedCount = vocabEntries.length;
+  const vocabMasteredCount = vocabEntries.filter((v) => v.status === 'mastered').length;
+  const vocabFavoriteCount = vocabEntries.filter((v) => v.isFavorite).length;
+  const vocabDifficultCount = vocabEntries.filter((v) => v.isDifficult).length;
+
+  const questsClaimedCount = snap?.questProgress
+    ? Object.values(snap.questProgress).filter((q) => q.claimed).length
+    : 0;
+  const reviewQueuePendingCount = snap?.reviewQuestions
+    ? Object.values(snap.reviewQuestions).filter((r) => !r.resolved).length
+    : 0;
+
+  // Audio Hub & Music Lounge (checks both local date key and UTC fallback)
+  const hub = snap?.audioHub;
+  const audioTodaySeconds = Math.max(
+    hub?.dailySecondsByDate?.[todayLocal] ?? 0,
+    hub?.dailySecondsByDate?.[todayUtc] ?? 0
+  );
+  const audioTodayMinutes = Math.floor(audioTodaySeconds / 60);
+  const audioTotalMinutes = Math.round((hub?.totalSecondsListened ?? 0) / 60);
+  const songsTodayLocal = hub?.dailySongsByDate?.[todayLocal] ?? [];
+  const songsTodayUtc = hub?.dailySongsByDate?.[todayUtc] ?? [];
+  const audioSongsTodayCount = Math.max(songsTodayLocal.length, songsTodayUtc.length);
+  const audioSongTarget = hub?.dailySongTarget ?? 5;
+  const audioCompletedCount = hub?.completedItemIds?.length ?? 0;
+  const audioPreferredGenres = hub?.preferredGenres ?? [];
+  const audioSavedSongs = hub?.savedCustomSongs ?? [];
+  const audioRecentHistory = hub?.recentHistory ?? [];
+  const hasListenedAudioToday = audioTodaySeconds > 0 || audioSongsTodayCount > 0;
+  const hasUsedMusicOrAudioEver =
+    (hub?.totalSecondsListened ?? 0) > 0 ||
+    audioSongsTodayCount > 0 ||
+    audioCompletedCount > 0 ||
+    audioSavedSongs.length > 0 ||
+    audioRecentHistory.length > 0;
+
+  const lastActiveAt = params.lastActiveAt || new Date().toISOString();
+  const ageMs = Date.now() - new Date(lastActiveAt).getTime();
+  const onlineStatus: 'online' | 'today' | 'offline' =
+    ageMs <= 5 * 60 * 1000
+      ? 'online'
+      : lastActiveAt.slice(0, 10) === todayUtc || lastActiveAt.slice(0, 10) === todayLocal
+        ? 'today'
+        : 'offline';
+
+  return {
+    userId: params.userId,
+    email: params.email || snap?.profile?.email || '—',
+    username: params.username || snap?.profile?.username || 'Learner',
+    googleAvatarUrl: params.googleAvatarUrl ?? snap?.profile?.googleAvatarUrl ?? null,
+    avatarId: params.avatarId || snap?.profile?.avatarId || 'av-indigo',
+    role: params.role ?? 'learner',
+    isActive: params.isActive !== false,
+    level: Number(params.level ?? snap?.profile?.level ?? 1),
+    totalXp: Number(params.totalXp ?? snap?.profile?.totalXp ?? 0),
+    weeklyXp: Number(params.weeklyXp ?? snap?.profile?.weeklyXp ?? 0),
+    coins: Number(params.coins ?? snap?.profile?.coins ?? 0),
+    currentStreak: Number(params.currentStreak ?? snap?.profile?.currentStreak ?? 0),
+    toeicTargetScore: Number(params.toeicTargetScore ?? snap?.profile?.toeicTargetScore ?? 750),
+    estimatedToeicScore: Number(params.estimatedToeicScore ?? 350),
+    studyMinutes: st?.totalStudyMinutes ?? 0,
+    questionsAnswered: answered,
+    accuracyPercent: accuracy,
+    listeningAnswered,
+    listeningAccuracy,
+    readingAnswered,
+    readingAccuracy,
+    grammarAnswered,
+    grammarAccuracy,
+    grammarMasteredCount: snap?.masteredLessonIds?.length ?? 0,
+    grammarPracticedCount: snap?.completedLessonPracticeIds?.length ?? 0,
+    vocabLearnedCount,
+    vocabMasteredCount,
+    vocabFavoriteCount,
+    vocabDifficultCount,
+    mockTestsTaken: snap?.testAttempts?.length ?? 0,
+    miniGamesPlayed: st?.miniGamesPlayed ?? 0,
+    quickBattlesCompleted: st?.quickBattlesCompleted ?? 0,
+    dailyChallengesCompleted: st?.dailyChallengesCompleted ?? 0,
+    bossesDefeatedCount: snap?.defeatedBossIds?.length ?? 0,
+    questsClaimedCount,
+    achievementsUnlockedCount: snap?.unlockedAchievementIds?.length ?? 0,
+    reviewQueuePendingCount,
+    audioTodaySeconds,
+    audioTodayMinutes,
+    audioTotalMinutes,
+    audioSongsTodayCount,
+    audioSongTarget,
+    audioCompletedCount,
+    audioPreferredGenres,
+    audioSavedSongs,
+    audioRecentHistory,
+    hasListenedAudioToday,
+    hasUsedMusicOrAudioEver,
+    lastVisitedSection: snap?.lastVisitedSection ?? 'unknown',
+    onlineStatus,
+    lastActiveAt,
+    snapshot: snap,
+  };
+}
+
 /**
  * Admin-only query: fetches all Google-authenticated learners & their live learning metrics.
  * Protected server-side by PostgreSQL Row Level Security (public.is_admin()).
@@ -313,24 +488,10 @@ export async function fetchAllLearnersForAdmin(): Promise<{
     return { learners: [], error: error.message };
   }
 
-  const learners: AdminLearnerRecord[] = (data ?? []).map((row) => {
-    const snap = (row.state_snapshot as AppState | null) ?? null;
-    const st = snap?.stats;
-    const answered = st?.totalQuestionsAnswered ?? 0;
-    const correct = st?.totalCorrectAnswers ?? 0;
-    const accuracy = answered > 0 ? Math.round((correct / answered) * 100) : 0;
-    const listenAcc =
-      (st?.listeningAnswered ?? 0) > 0
-        ? Math.round(((st?.listeningCorrect ?? 0) / (st?.listeningAnswered ?? 1)) * 100)
-        : 0;
-    const readAcc =
-      (st?.readingAnswered ?? 0) > 0
-        ? Math.round(((st?.readingCorrect ?? 0) / (st?.readingAnswered ?? 1)) * 100)
-        : 0;
-
-    return {
+  const learners: AdminLearnerRecord[] = (data ?? []).map((row) =>
+    buildAdminLearnerRecordFromSnapshot({
       userId: row.user_id as string,
-      email: (row.email as string) || snap?.profile?.email || '—',
+      email: (row.email as string) || '',
       username: (row.username as string) || 'Learner',
       googleAvatarUrl: (row.google_avatar_url as string | null) ?? null,
       avatarId: (row.avatar_id as string) ?? 'av-indigo',
@@ -343,23 +504,11 @@ export async function fetchAllLearnersForAdmin(): Promise<{
       currentStreak: Number(row.current_streak ?? 0),
       toeicTargetScore: Number(row.toeic_target_score ?? 750),
       estimatedToeicScore: Number(row.estimated_toeic_score ?? 350),
-      studyMinutes: st?.totalStudyMinutes ?? 0,
-      questionsAnswered: answered,
-      accuracyPercent: accuracy,
-      listeningAccuracy: listenAcc,
-      readingAccuracy: readAcc,
-      grammarMasteredCount: snap?.masteredLessonIds?.length ?? 0,
-      vocabLearnedCount: snap?.vocabProgress ? Object.keys(snap.vocabProgress).length : 0,
-      mockTestsTaken: snap?.testAttempts?.length ?? 0,
-      audioTodayMinutes: Math.floor(
-        (snap?.audioHub?.dailySecondsByDate?.[new Date().toISOString().slice(0, 10)] ?? 0) / 60
-      ),
-      audioTotalMinutes: Math.round((snap?.audioHub?.totalSecondsListened ?? 0) / 60),
-      audioCompletedCount: snap?.audioHub?.completedItemIds?.length ?? 0,
-      lastActiveAt: (row.last_active_at as string) || (row.updated_at as string) || new Date().toISOString(),
-      snapshot: snap,
-    };
-  });
+      lastActiveAt:
+        (row.last_active_at as string) || (row.updated_at as string) || new Date().toISOString(),
+      snapshot: (row.state_snapshot as AppState | null) ?? null,
+    })
+  );
 
   return { learners, error: null };
 }

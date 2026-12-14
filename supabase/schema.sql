@@ -256,6 +256,21 @@ create table if not exists public.user_statistics (
   updated_at timestamptz default now()
 );
 
+-- Ensure newer columns exist even on pre-existing user_profiles tables
+alter table public.user_profiles add column if not exists email text;
+alter table public.user_profiles add column if not exists google_avatar_url text;
+alter table public.user_profiles add column if not exists role text not null default 'learner';
+alter table public.user_profiles add column if not exists is_active boolean not null default true;
+alter table public.user_profiles add column if not exists estimated_toeic_score int not null default 350;
+alter table public.user_profiles add column if not exists state_snapshot jsonb;
+alter table public.user_profiles add column if not exists last_active_at timestamptz default now();
+alter table public.user_profiles add column if not exists updated_at timestamptz default now();
+
+-- Explicit schema & table grants (fixes "permission denied for table user_profiles")
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+grant select on public.leaderboard_entries to anon;
+
 -- Row Level Security (RLS)
 alter table public.user_profiles enable row level security;
 alter table public.test_attempts enable row level security;
@@ -268,6 +283,25 @@ alter table public.transactions enable row level security;
 alter table public.review_questions enable row level security;
 alter table public.user_statistics enable row level security;
 alter table public.leaderboard_entries enable row level security;
+
+-- Drop existing policies first so re-running schema.sql is always 100% idempotent
+drop policy if exists "Users manage own profile" on public.user_profiles;
+drop policy if exists "Users manage own attempts" on public.test_attempts;
+drop policy if exists "Users manage own answers" on public.user_answers;
+drop policy if exists "Users manage own sessions" on public.learning_sessions;
+drop policy if exists "Users manage own quests" on public.quest_progress;
+drop policy if exists "Users manage own achievements" on public.user_achievements;
+drop policy if exists "Users manage own inventory" on public.user_inventory;
+drop policy if exists "Users manage own transactions" on public.transactions;
+drop policy if exists "Users manage own review queue" on public.review_questions;
+drop policy if exists "Users manage own statistics" on public.user_statistics;
+drop policy if exists "Leaderboard readable by all" on public.leaderboard_entries;
+drop policy if exists "Users upsert own leaderboard" on public.leaderboard_entries;
+drop policy if exists "Admin reads all profiles" on public.user_profiles;
+drop policy if exists "Admin updates learner status" on public.user_profiles;
+drop policy if exists "Admin reads all statistics" on public.user_statistics;
+drop policy if exists "Admin reads all attempts" on public.test_attempts;
+drop policy if exists "Admin reads all sessions" on public.learning_sessions;
 
 create policy "Users manage own profile" on public.user_profiles
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
@@ -301,10 +335,19 @@ create or replace function public.is_admin()
 returns boolean
 language sql
 security definer
+set search_path = public, auth
 stable
 as $$
-  select lower(coalesce(auth.jwt() ->> 'email', '')) in ('tphuc3519@gmail.com');
+  select lower(
+    coalesce(
+      auth.jwt() ->> 'email',
+      (select u.email from auth.users u where u.id = auth.uid()),
+      ''
+    )
+  ) in ('tphuc3519@gmail.com');
 $$;
+
+grant execute on function public.is_admin() to authenticated, anon;
 
 create policy "Admin reads all profiles" on public.user_profiles
   for select using (public.is_admin());
@@ -316,3 +359,52 @@ create policy "Admin reads all attempts" on public.test_attempts
   for select using (public.is_admin());
 create policy "Admin reads all sessions" on public.learning_sessions
   for select using (public.is_admin());
+
+-- Auto-create a user_profiles row on every new Google sign-in + backfill existing auth.users
+create or replace function public.handle_new_auth_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+begin
+  insert into public.user_profiles (user_id, email, username, google_avatar_url, role, is_active, last_active_at, updated_at)
+  values (
+    new.id,
+    new.email,
+    coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', split_part(coalesce(new.email, 'Learner'), '@', 1)),
+    coalesce(new.raw_user_meta_data ->> 'avatar_url', new.raw_user_meta_data ->> 'picture'),
+    case when lower(coalesce(new.email, '')) in ('tphuc3519@gmail.com') then 'admin' else 'learner' end,
+    true,
+    now(),
+    now()
+  )
+  on conflict (user_id) do update set
+    email = coalesce(excluded.email, public.user_profiles.email),
+    google_avatar_url = coalesce(excluded.google_avatar_url, public.user_profiles.google_avatar_url),
+    updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_auth_user();
+
+-- Backfill all existing Google users into user_profiles immediately
+insert into public.user_profiles (user_id, email, username, google_avatar_url, role, is_active, last_active_at, updated_at)
+select
+  u.id,
+  u.email,
+  coalesce(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name', split_part(coalesce(u.email, 'Learner'), '@', 1)),
+  coalesce(u.raw_user_meta_data ->> 'avatar_url', u.raw_user_meta_data ->> 'picture'),
+  case when lower(coalesce(u.email, '')) in ('tphuc3519@gmail.com') then 'admin' else 'learner' end,
+  true,
+  coalesce(u.last_sign_in_at, u.created_at, now()),
+  now()
+from auth.users u
+on conflict (user_id) do update set
+  email = coalesce(excluded.email, public.user_profiles.email),
+  google_avatar_url = coalesce(excluded.google_avatar_url, public.user_profiles.google_avatar_url),
+  updated_at = now();

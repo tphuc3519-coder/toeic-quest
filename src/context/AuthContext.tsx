@@ -171,32 +171,63 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [hydrateFromSupabaseUser]);
 
-  // Debounced auto-sync to Supabase cloud whenever learning progress changes
+  // Debounced auto-sync to Supabase cloud whenever ANY learning/music/navigation state changes
+  const audioSongsTodayKey = Object.values(state.audioHub?.dailySongsByDate ?? {})
+    .map((arr) => arr.length)
+    .join(',');
+  const questClaimedCount = Object.values(state.questProgress).filter((q) => q.claimed).length;
+
   useEffect(() => {
     if (!supabase || !authUser || isSuspended) return;
     const timer = window.setTimeout(async () => {
       setCloudSyncStatus('syncing');
-      const res = await syncStateToCloud(state);
+      const res = await syncStateToCloud(stateRef.current);
       if (res.ok) {
         setCloudSyncStatus('synced');
         setLastSyncedAt(new Date().toISOString());
       } else {
         setCloudSyncStatus('error');
       }
-    }, 4500);
+    }, 2000);
     return () => window.clearTimeout(timer);
   }, [
     authUser,
     isSuspended,
+    state.lastVisitedSection,
     state.profile.totalXp,
     state.profile.coins,
+    state.profile.username,
+    state.profile.toeicTargetScore,
     state.masteredLessonIds.length,
+    state.completedLessonPracticeIds.length,
     state.stats.totalQuestionsAnswered,
     state.stats.totalStudyMinutes,
+    state.stats.miniGamesPlayed,
+    state.stats.quickBattlesCompleted,
     state.testAttempts.length,
+    state.defeatedBossIds.length,
+    state.unlockedAchievementIds.length,
+    Object.keys(state.vocabProgress).length,
+    Object.keys(state.reviewQuestions).length,
+    questClaimedCount,
     state.audioHub?.totalSecondsListened,
     state.audioHub?.completedItemIds.length,
+    state.audioHub?.savedCustomSongs?.length,
+    state.audioHub?.preferredGenres.length,
+    audioSongsTodayKey,
   ]);
+
+  // Flush latest progress when learner switches tabs / hides mobile browser
+  useEffect(() => {
+    if (!supabase || !authUser || isSuspended) return;
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        void syncStateToCloud(stateRef.current);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [authUser, isSuspended]);
 
   const loginWithGoogle = useCallback(async () => {
     setAuthError(null);
